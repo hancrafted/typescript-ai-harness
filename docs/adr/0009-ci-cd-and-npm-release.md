@@ -48,7 +48,7 @@ The single `ci.yml` `verify` job above did everything in one place: a red run hi
 - **`security.yml` — security.** A **Trivy** filesystem scan (vulnerable deps, leaked secrets, misconfig) as its own job that needs **no `npm ci`** — it reads `package-lock.json` directly, so it adds no install tax and runs in parallel with `verify`. It runs on `pull_request` and a **weekly `schedule`**, deliberately **off the WIP-push path** so the inner loop stays fast; the weekly run surfaces a newly-disclosed CVE in an unchanged dependency even when nobody pushes. It **fails on HIGH/CRITICAL** and warns on the rest (a report-only pass at all severities plus a gate pass), so the gate blocks real risk without drowning it in noise.
 - **`publish.yml` — release.** Auth/trigger unchanged, but a `v*` tag now **re-runs `verify` (including knip) + the Trivy gate before build + publish**, making a release a strict superset of the merge gate — a tag can never ship code that skipped those checks.
 
-The organising rule: **deterministic checks** (source-only, same-input-same-result) run on push/PR/release; the **time-varying security scan** (depends on an external CVE feed) concentrates at the PR gate, release, and a weekly schedule, never on a WIP push (see `CONTEXT.md` → CI/CD).
+The organising rule: **deterministic checks** (source-only, same-input-same-result) run on push/PR/release; the **time-varying security scan** (depends on an external CVE feed) concentrates at the PR gate, release, and a weekly schedule, never on a WIP push (see `GLOSSARY.md` → CI/CD).
 
 ### Considered options (this amendment)
 

@@ -21,7 +21,7 @@ The core workflow
 2. Sessions with `/wayfinder` and `/grill-with-docs` or `grilling` skills should adhere to these formating rules
    1. There can be a response to previous decision or a introduction section, but always formulate wh-question before the list of numbered options.
    2. Provide Recommendation at the end and the reason why
-   3. Talk in ASD-STE100 Simplified Technical English, and use the ubiquitous language from `CONTEXT.md`. Use a inverted pyramid style to convey information.
+   3. Talk in ASD-STE100 Simplified Technical English, and use the ubiquitous language from `GLOSSARY.md`. Use a inverted pyramid style to convey information.
 
 ## Commits
 
@@ -58,7 +58,7 @@ Default triage label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`
 
 ### Domain docs
 
-Single-context layout — one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context layout — one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
 ### ADR governance
 

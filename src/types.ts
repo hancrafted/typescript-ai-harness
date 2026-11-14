@@ -1,7 +1,7 @@
 /**
  * Shared vocabulary for the harness scaffolder.
  *
- * The nouns here mirror CONTEXT.md: an {@link Integration} installs one harness
+ * The nouns here mirror GLOSSARY.md: an {@link Integration} installs one harness
  * capability; a {@link Ctx} carries the whole selection so an Integration can
  * make cross-Integration decisions (ADR-0008); an {@link Action} is the
  * declarative unit the central `apply()` executes (ADR-0004).

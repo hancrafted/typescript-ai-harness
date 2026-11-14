@@ -1,18 +1,22 @@
 ---
 type: context
 title: "Project context"
-description: "Ubiquitous language and ADR/frontmatter governance vocabulary for the AI harness — the domain terms and governance concepts this repo speaks in."
+description: "Ubiquitous language and ADR/frontmatter governance vocabulary for the scaffolder — the domain terms and governance concepts this repo speaks in."
 ---
 
-# AI Harness Setup
+# TypeScript scaffolder
 
-An interactive CLI that installs and configures external dependencies as a standard dev-tooling **harness** for agentic engineering environments, so each new Node/TypeScript project doesn't re-derive the same boilerplate.
+An interactive CLI that scaffolds a Node/TypeScript project with deterministic checks — it installs and configures external dependencies as a standard dev-tooling **Harness** for agentic engineering environments, so each new project doesn't re-derive the same setup by hand.
 
 ## Language
 
+**Scaffolder**:
+This CLI — the thing that installs and updates a Harness in a Target project, and the noun for the tool in its own right (`src/types.ts`, ADR-0003 *Self-hosting scaffolder*). It ships the Harness; it is not part of one. Its output is deterministic: re-running it converges on the same files.
+_Avoid_: harness (for the CLI), installer, generator
+
 **Harness**:
-The full set of Integrations installed into a target project — the external dev-tooling dependencies plus the scripts and config that wire them together for an agentic engineering workflow.
-_Avoid_: setup, boilerplate, toolkit
+The full set of Integrations the Scaffolder installs into a Target project — the external dev-tooling dependencies plus the scripts and config that wire them together for an agentic engineering workflow. What gets installed, never the thing that installs it.
+_Avoid_: setup, boilerplate, toolkit, scaffolder (that is the CLI)
 
 **Integration**:
 A self-contained module that installs and configures one harness capability — wrapping one or more Dependencies, its config template(s), its sub-options, and its `package.json` patch. The seven current Integrations: archgate, eslint, prettier, vitest, knip, husky, trivy. Most wrap a Dependency; trivy is the exception — a standalone binary shipped purely as a `.github/workflows/security.yml` CI scan, with no npm Dependency.

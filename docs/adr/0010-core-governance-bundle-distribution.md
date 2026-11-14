@@ -59,7 +59,7 @@ The Target footprint is confined to `.archgate/**` plus the `.claude/rules/` sym
 
 ## 6. Config seed — portable default, version-gated
 
-The seed materialises GEN-003's portable built-in `DEFAULT_CONFIG` (the 4 root-or-specific entries) plus the `version` stamp — **not** this repo's richer 8-entry config, whose project-specific `docs/adr`→`design-adr` / `docs/agents`→`agent-doc` / `.claude/agents`→`agent` / `CONTEXT.md` entries are the repo-specific surface #14 carves out and offers separately. Seeding is therefore a behaviour no-op: it materialises, visibly and editably, exactly the policy GEN-003 already applies when the file is absent.
+The seed materialises GEN-003's portable built-in `DEFAULT_CONFIG` (the 4 root-or-specific entries) plus the `version` stamp — **not** this repo's richer 8-entry config, whose project-specific `docs/adr`→`design-adr` / `docs/agents`→`agent-doc` / `.claude/agents`→`agent` / `GLOSSARY.md` entries are the repo-specific surface #14 carves out and offers separately. Seeding is therefore a behaviour no-op: it materialises, visibly and editably, exactly the policy GEN-003 already applies when the file is absent.
 
 Known limitation, accepted and deferred: `config-version` compares the seeded `version` against the **Target's own** root `package.json` `.version`. On this repo the harness *is* the package, so they coincide; in a foreign Target they diverge and `archgate check` errors until #11 corrects the version envelope (to compare against the installed harness release). A post-run note explains a version mismatch rather than leaving it mysterious.
 
