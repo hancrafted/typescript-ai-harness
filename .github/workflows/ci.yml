@@ -124,4 +124,12 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: dbg
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $d = Join-Path $HOME 'dbg'; New-Item -ItemType Directory -Force $d | Out-Null
+          Invoke-WebRequest https://github.com/archgate/cli/releases/download/v0.62.0/archgate-win32-x64.zip -OutFile "$d\a.zip"
+          Expand-Archive -Path "$d\a.zip" -DestinationPath "$d\x" -Force
+          Get-ChildItem -Recurse $d | Select-Object FullName, Length
       - run: npm run e2e
