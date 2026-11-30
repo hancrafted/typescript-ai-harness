@@ -1,5 +1,6 @@
 {
-  "agent": "scarlet",
+  "autoMemoryEnabled": false,
+  "agent": "archgate:developer",
   "enabledPlugins": {
     "mattpocock-skills@claude-plugins-official": true
   }
