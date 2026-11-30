@@ -124,11 +124,18 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: dbg
+      # archgate's npm shim extracts its Windows zip through Windows PowerShell 5.1
+      # and fails there ("archgate.exe not found in zip archive"). Seed the binary
+      # cache the shim checks (~/.archgate/bin) with PowerShell 7 instead.
+      - name: seed archgate binary (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        continue-on-error: true
         run: |
-          npx archgate --version
-          Get-ChildItem -Recurse $HOME\.archgate | Select-Object FullName, Length
+          $v = (Get-Content node_modules/archgate/package.json | ConvertFrom-Json).version
+          $bin = Join-Path $HOME '.archgate/bin'
+          New-Item -ItemType Directory -Force $bin | Out-Null
+          $zip = Join-Path $bin 'archgate.zip'
+          Invoke-WebRequest "https://github.com/archgate/cli/releases/download/v$v/archgate-win32-x64.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $bin -Force
+          Remove-Item $zip
       - run: npm run e2e
