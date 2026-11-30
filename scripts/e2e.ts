@@ -1,0 +1,55 @@
+// Greenfield fixture e2e (proof seam of epic #92): generate the harness into a
+// fresh project through the CLI's own `run()` with the real exec (real
+// `npm install`, real git, real husky), then run the Target's own `verify`
+// script. It is the only check that proves the generated output works on the
+// host OS, so CI runs it on Ubuntu and Windows per PR and on macOS nightly.
+// Repo-local release tooling — never shipped into Target projects.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { realExec } from '../src/exec';
+import { registry } from '../src/integrations/registry';
+import { run } from '../src/run';
+
+const FIXTURE_FILES: Record<string, string> = {
+  'package.json': `${JSON.stringify({ name: 'greenfield-fixture', version: '0.0.0', private: true, type: 'module' }, null, 2)}\n`,
+  'src/greet.ts': 'export const greet = (name: string): string => `Hello, ${name}`;\n',
+  'src/greet.test.ts':
+    "import { expect, it } from 'vitest';\nimport { greet } from './greet';\n\nit('greets', () => {\n  expect(greet('you')).toBe('Hello, you');\n});\n",
+};
+
+function seedFixture(cwd: string): void {
+  for (const [path, contents] of Object.entries(FIXTURE_FILES)) {
+    mkdirSync(join(cwd, path, '..'), { recursive: true });
+    writeFileSync(join(cwd, path), contents);
+  }
+}
+
+function assertTildeRanges(cwd: string): void {
+  const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
+    devDependencies: Record<string, string>;
+  };
+  const range = pkg.devDependencies.typescript;
+  if (!range?.startsWith('~'))
+    throw new Error(`typescript was saved as "${range}", expected a ~ range (.npmrc save-prefix)`);
+}
+
+async function main(): Promise<void> {
+  const cwd = mkdtempSync(join(tmpdir(), 'harness-e2e-'));
+  try {
+    seedFixture(cwd);
+    await realExec('git', ['init', '--quiet'], { cwd });
+    const log = (message: string): void => console.log(message);
+    await run({ integrations: registry.map((i) => i.id) }, { cwd, exec: realExec, yes: true, log });
+    assertTildeRanges(cwd);
+    await realExec('npm', ['run', 'verify'], { cwd });
+    console.log('✓ e2e: greenfield fixture generated, installed and verified');
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(`✗ e2e: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+});

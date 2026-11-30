@@ -33,6 +33,7 @@
     "self-apply": "tsx scripts/self-apply.ts",
     "smoke": "tsx scripts/smoke.ts",
     "smoke-apply": "tsx scripts/smoke-apply.ts",
+    "e2e": "tsx scripts/e2e.ts",
     "test": "vitest run",
     "test:watch": "vitest watch",
     "format": "prettier --write .",

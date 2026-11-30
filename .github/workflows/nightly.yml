@@ -1,0 +1,25 @@
+name: Nightly
+
+# Slow proofs that do not run on every PR. macOS lives here because its runners
+# are the scarcest; Ubuntu and Windows run the same e2e in ci.yml. Later tickets
+# of epic #92 add the full slow lane, test budget and mutation run.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-macos:
+    name: greenfield e2e (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run e2e
