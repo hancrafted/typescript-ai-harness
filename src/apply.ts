@@ -10,6 +10,8 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isInsideGitWorkTree } from './git';
+import { mergeJsonText } from './json-merge';
+import { applyManagedBlock } from './managed-block';
 import { ensurePackageJson, mergePackageJson } from './package-json';
 import type { Action, Exec } from './types';
 
@@ -34,7 +36,8 @@ const ofKind = <K extends Action['kind']>(actions: Action[], kind: K): Extract<A
 /**
  * The single executor for every declarative Action (ADR-0004). Steps run in a
  * fixed canonical order regardless of emission order: ensure a git repo → ensure
- * package.json → merge package.json → gitignore → install → write configs → copy
+ * package.json → merge package.json → merge JSON → managed blocks (`.npmrc`
+ * lands before any install) → gitignore → install → write configs → copy
  * asset bundles → symlink into them → run commands. The git repo comes first
  * because the whole workspace must sit inside a work tree for archgate to see the
  * symlinks (`ensureGitRepoStep`); install precedes the run-commands because their
@@ -54,6 +57,8 @@ export async function apply(actions: Action[], opts: ApplyOpts): Promise<void> {
   await ensureGitRepoStep(ctx);
   ensurePkgStep(ctx);
   mergeStep(actions, ctx);
+  mergeJsonStep(actions, ctx);
+  managedBlockStep(actions, ctx);
   appendStep(actions, ctx);
   await installStep(actions, ctx);
   writeStep(actions, ctx);
@@ -91,6 +96,30 @@ function mergeStep(actions: Action[], ctx: Resolved): void {
   ctx.log(`merge  package.json scripts: ${keys.join(', ')}`);
   if (!ctx.dryRun) mergePackageJson(ctx.cwd, patches);
 }
+
+function mergeJsonStep(actions: Action[], ctx: Resolved): void {
+  for (const action of ofKind(actions, 'mergeJson')) {
+    ctx.log(`merge  ${action.path} keys: ${Object.keys(action.patch).join(', ')}`);
+    if (ctx.dryRun) continue;
+    const path = join(ctx.cwd, action.path);
+    const current = existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, mergeJsonText(current, action.patch, action.path));
+  }
+}
+
+function managedBlockStep(actions: Action[], ctx: Resolved): void {
+  for (const action of ofKind(actions, 'managedBlock')) {
+    ctx.log(`block  ${action.path} (harness:begin..harness:end)`);
+    if (ctx.dryRun) continue;
+    const path = join(ctx.cwd, action.path);
+    const current = existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, applyManagedBlock(current, action), { mode: fileMode(action.path) });
+  }
+}
+
+const fileMode = (path: string): number => (path.startsWith('.husky/') ? 0o755 : 0o644);
 
 function appendStep(actions: Action[], ctx: Resolved): void {
   for (const action of ofKind(actions, 'appendLines')) {
@@ -155,7 +184,7 @@ function writeOne(action: Extract<Action, { kind: 'writeFile' }>, ctx: Resolved)
   ctx.log(`write  ${action.path}`);
   if (ctx.dryRun) return;
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, action.contents, { mode: action.path.startsWith('.husky/') ? 0o755 : 0o644 });
+  writeFileSync(target, action.contents, { mode: fileMode(action.path) });
 }
 
 /**

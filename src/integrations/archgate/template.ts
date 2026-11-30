@@ -37,18 +37,14 @@ export const archgateConfig = (): string => `${JSON.stringify({ domains: {}, bas
  * install`; inert until then. A Seeded config file (write-if-absent) so a
  * developer's own agent/permission customisations survive a re-run.
  */
-export const claudeSettingsLocal = (): string =>
-  `${JSON.stringify(
-    {
-      agent: 'archgate:developer',
-      permissions: {
-        allow: ['Skill(archgate:architect)', 'Skill(archgate:quality-manager)', 'Skill(archgate:adr-author)'],
-        deny: [],
-      },
-    },
-    null,
-    2,
-  )}\n`;
+export const claudeSettingsLocal = (): string => `{
+  "agent": "archgate:developer",
+  "permissions": {
+    "allow": ["Skill(archgate:architect)", "Skill(archgate:quality-manager)", "Skill(archgate:adr-author)"],
+    "deny": []
+  }
+}
+`;
 
 /**
  * Append-only `.prettierignore` entry for archgate's generated `rules.d.ts`. The

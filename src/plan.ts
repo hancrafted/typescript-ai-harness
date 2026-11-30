@@ -1,5 +1,25 @@
+import type { Facts } from './facts';
 import { registry } from './integrations/registry';
 import type { Action, Answers, Ctx, SubChoice } from './types';
+
+export const NODE_RANGE = '>=24 <25 || >=26';
+
+/**
+ * The Target's project-values file (ADR rules and the `verify` subcommand read
+ * it). Seeded once from detected facts, never overwritten — the project owns it.
+ */
+function seedConfig(facts: Facts): string {
+  // Hand-laid-out so the file is already stable under prettier / oxfmt (short arrays inline).
+  return `{
+  "baseBranch": ${JSON.stringify(facts.defaultBranch)},
+  "sourceGlobs": ["src/**/*.ts"],
+  "buildScript": null,
+  "extraVerifySteps": [],
+  "adrExemptions": {},
+  "zoneGlobs": {}
+}
+`;
+}
 
 /**
  * Generic baseline tsconfig, written only if absent (ADR-0002). TypeScript is
@@ -31,10 +51,17 @@ const TSCONFIG = `{
  * archgate's plan reads the CLI's *own* bundled asset (read-only) to enumerate
  * the Core bundle members (ADR-0010).
  */
-export function buildPlan(answers: Answers, cwd: string, yes = false): Action[] {
+export function buildPlan(answers: Answers, target: Pick<Ctx, 'cwd' | 'facts' | 'yes'>): Action[] {
   const selected = answers.integrations;
-  const ctx: Ctx = { cwd, selected, yes };
+  const { facts } = target;
+  const ctx: Ctx = { ...target, selected };
   const actions: Action[] = [
+    // `.npmrc` precedes every install (apply orders blocks before install), so
+    // saved ranges use `~` from the first dependency on (HDEP-002).
+    { kind: 'managedBlock', path: '.npmrc', body: 'save-prefix=~', comment: 'hash' },
+    { kind: 'mergeJson', path: 'package.json', patch: { engines: { node: NODE_RANGE } } },
+    { kind: 'writeFile', path: '.nvmrc', contents: '24\n', overwrite: false },
+    { kind: 'writeFile', path: 'harness.config.json', contents: seedConfig(facts), overwrite: false },
     // TypeScript is baseline: `verify` runs `tsc --noEmit` and a target may have
     // no tsconfig. Not a selectable Integration (ADR-0002).
     { kind: 'installDeps', dev: ['typescript'] },

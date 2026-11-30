@@ -1,11 +1,19 @@
 import { cancel, confirm, intro, isCancel, log, multiselect, note, outro, spinner } from '@clack/prompts';
 import { apply } from './apply';
 import { realExec } from './exec';
+import type { Facts } from './facts';
 import { registry } from './integrations/registry';
 import { buildPlan } from './plan';
 import { orExit } from './prompt-util';
+import { detectOrStop } from './run';
 import { summarize } from './summary';
 import type { Answers, IntegrationId } from './types';
+
+interface Target {
+  cwd: string;
+  facts: Facts;
+  yes: boolean;
+}
 
 async function selectIntegrations(yes: boolean): Promise<IntegrationId[]> {
   if (yes) return registry.map((integration) => integration.id);
@@ -36,8 +44,9 @@ async function gatherAnswers(yes: boolean): Promise<Answers> {
   return answers;
 }
 
-async function confirmAndApply(answers: Answers, cwd: string, yes: boolean): Promise<void> {
-  const actions = buildPlan(answers, cwd, yes);
+async function confirmAndApply(answers: Answers, target: Target): Promise<void> {
+  const { cwd, yes } = target;
+  const actions = buildPlan(answers, target);
   note(summarize(actions).join('\n'), 'Planned changes');
   if (!yes) {
     const ok = await confirm({ message: 'Apply this harness to the current project?' });
@@ -59,8 +68,8 @@ async function confirmAndApply(answers: Answers, cwd: string, yes: boolean): Pro
   outro('Done. Review the changes and commit when ready.');
 }
 
-function previewOnly(answers: Answers, cwd: string, yes: boolean): void {
-  note(summarize(buildPlan(answers, cwd, yes)).join('\n'), 'Planned changes (dry run)');
+function previewOnly(answers: Answers, target: Target): void {
+  note(summarize(buildPlan(answers, target)).join('\n'), 'Planned changes (dry run)');
   outro('Dry run — nothing was changed.');
 }
 
@@ -69,9 +78,11 @@ export async function main(): Promise<void> {
   const yes = process.argv.includes('--yes');
   const cwd = process.cwd();
   intro('typescript-ai-harness');
+  const facts = await detectOrStop(cwd);
   const answers = await gatherAnswers(yes);
-  if (dryRun) previewOnly(answers, cwd, yes);
-  else await confirmAndApply(answers, cwd, yes);
+  const target: Target = { cwd, facts, yes };
+  if (dryRun) previewOnly(answers, target);
+  else await confirmAndApply(answers, target);
 }
 
 main().catch((error: unknown) => {
