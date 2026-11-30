@@ -13,7 +13,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24 <25 || >=26"
   },
   "bin": {
     "typescript-ai-harness": "dist/cli.mjs"
@@ -33,6 +33,7 @@
     "self-apply": "tsx scripts/self-apply.ts",
     "smoke": "tsx scripts/smoke.ts",
     "smoke-apply": "tsx scripts/smoke-apply.ts",
+    "e2e": "tsx scripts/e2e.ts",
     "test": "vitest run",
     "test:watch": "vitest watch",
     "format": "prettier --write .",
@@ -49,7 +50,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.1.1",
     "@vitest/coverage-v8": "^4.1.10",
-    "archgate": "^0.55.0",
+    "archgate": "^0.62.0",
     "eslint": "^10.7.0",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",

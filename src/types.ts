@@ -7,6 +7,8 @@
  * declarative unit the central `apply()` executes (ADR-0004).
  */
 
+import type { Facts } from './facts';
+
 export type IntegrationId = 'archgate' | 'eslint' | 'prettier' | 'vitest' | 'husky' | 'knip' | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
@@ -25,6 +27,14 @@ export type Action =
   | { kind: 'writeFile'; path: string; contents: string; overwrite: boolean }
   | { kind: 'mergePackageJson'; patch: PackageJsonPatch }
   | { kind: 'appendLines'; path: string; lines: string[] }
+  // Deep-merge `patch` into the JSON file at `path` (created when absent): objects
+  // merge key by key, arrays union (existing entries first), scalars take the patch.
+  // Keys the patch does not name are never lost. For files the Target co-owns.
+  | { kind: 'mergeJson'; path: string; patch: JsonObject }
+  // Own only the text between the `harness:begin` / `harness:end` markers of
+  // `path`; everything outside them is untouched. Appends the block when the
+  // markers are absent. `comment` picks the marker syntax (`<!-- -->` or `#`).
+  | { kind: 'managedBlock'; path: string; body: string; comment: 'html' | 'hash'; name?: string }
   | { kind: 'installDeps'; dev: string[] }
   | { kind: 'runCommand'; command: string; args: string[] }
   // Copy a bundled-asset (sub)tree into the Target (ADR-0010 §5). `from` is an
@@ -39,9 +49,16 @@ export type Action =
   // (ADR-0010 §5). Creation failure is loud — never a copy fallback.
   | { kind: 'symlink'; path: string; target: string };
 
+export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
+export interface JsonObject {
+  [key: string]: JsonValue;
+}
+
 /** Context handed to every `plan()` — notably the full selection for cross-Integration effects. */
 export interface Ctx {
   cwd: string;
+  /** What `detect()` read from the Target before planning; `plan()` stays pure over it. */
+  facts: Facts;
   selected: IntegrationId[];
   /** The `--yes` flag: headless, non-interactive. Still threaded through the plan (ADR-0005 v4), though archgate no longer branches on it — both modes direct-write the same Actions; `cli` uses it only to skip the interactive confirm. */
   yes: boolean;

@@ -21,6 +21,7 @@
 // already exist here, so the install skips them. Repo-local release tooling — never shipped into Target
 // projects (ADR-0003).
 import { projectRootOf } from '../src/bundle';
+import { detect } from '../src/detect';
 import { run } from '../src/run';
 import type { Exec } from '../src/types';
 
@@ -33,7 +34,14 @@ const noInstallExec: Exec = async (command, args) => {
 
 const { actions } = await run(
   { integrations: ['archgate'], archgate: {} },
-  { cwd: repoRoot, exec: noInstallExec, yes: true, log: (message) => console.log(message) },
+  {
+    cwd: repoRoot,
+    exec: noInstallExec,
+    yes: true,
+    // This repo is its own Target and is brownfield by design; keep every other fact real.
+    detect: async (cwd) => ({ ...(await detect(cwd)), existing: [] }),
+    log: (message) => console.log(message),
+  },
 );
 
 console.log(

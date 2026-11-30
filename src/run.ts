@@ -1,4 +1,6 @@
 import { apply, type ApplyOpts } from './apply';
+import { detect } from './detect';
+import { assertCanApply, type Detector, type Facts } from './facts';
 import { buildPlan } from './plan';
 import type { Action, Answers } from './types';
 
@@ -6,6 +8,15 @@ import type { Action, Answers } from './types';
 export interface RunOpts extends ApplyOpts {
   /** `--yes`: headless. Flows into the plan so Integrations can pick a headless-safe path (ADR-0005). */
   yes?: boolean;
+  /** The detect port. Defaults to the real filesystem and git reader. */
+  detect?: Detector;
+}
+
+/** Read the Target's facts and refuse (throw) before any write when it is unsupported or brownfield. */
+export async function detectOrStop(cwd: string, detector: Detector = detect): Promise<Facts> {
+  const facts = await detector(cwd);
+  assertCanApply(facts);
+  return facts;
 }
 
 /**
@@ -14,7 +25,8 @@ export interface RunOpts extends ApplyOpts {
  * Tests drive this directly; the interactive layer sits above it.
  */
 export async function run(answers: Answers, opts: RunOpts): Promise<{ actions: Action[] }> {
-  const actions = buildPlan(answers, opts.cwd, opts.yes ?? false);
+  const facts = await detectOrStop(opts.cwd, opts.detect);
+  const actions = buildPlan(answers, { cwd: opts.cwd, facts, yes: opts.yes ?? false });
   await apply(actions, opts);
   return { actions };
 }

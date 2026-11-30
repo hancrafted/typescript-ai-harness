@@ -29,10 +29,16 @@ function describeWrite(action: Extract<Action, { kind: 'writeFile' }>): string {
   return `${action.overwrite ? 'write ' : 'write?'} ${action.path}`;
 }
 
-function describeBundle(action: Extract<Action, { kind: 'copyAsset' | 'symlink' }>): string {
+function describeBundle(
+  action: Extract<Action, { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' }>,
+): string {
   switch (action.kind) {
     case 'copyAsset':
       return `copy   ${action.to} (from bundled asset)`;
+    case 'mergeJson':
+      return `merge  ${action.path} keys: ${Object.keys(action.patch).join(', ')}`;
+    case 'managedBlock':
+      return `block  ${action.path} (harness:begin..harness:end)`;
     case 'symlink':
       return `symlink ${action.path} -> ${action.target}`;
   }

@@ -1,6 +1,7 @@
 import {
   existsSync,
   lstatSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -11,8 +12,21 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { run } from './run';
+import { detect as realDetect } from './detect';
+import type { Detector } from './facts';
+import { run as realRun, type RunOpts } from './run';
 import type { Answers, Exec } from './types';
+
+// Most tests assert what a greenfield Target ends up with, so facts are fixed;
+// re-runs over an already-harnessed Target would otherwise stop as brownfield.
+const greenfield: Detector = async () => ({
+  defaultBranch: 'main',
+  packageManager: 'npm',
+  host: 'github',
+  apiDependentTools: [],
+  existing: [],
+});
+const run = (answers: Answers, opts: RunOpts) => realRun(answers, { detect: greenfield, ...opts });
 
 // The workhorse seam: run() against a temp dir with a stubbed exec, so tests
 // assert the harness a target ends up with — files, package.json, invoked
@@ -387,5 +401,55 @@ describe('run — idempotency', () => {
     expect(read('.archgate/config.json')).toBe(cfg); // never clobbered
     expect(read('.claude/settings.local.json')).toBe(settings); // Seeded: write-once
     expect(read('.archgate/adrs/GEN-001-adr.md')).not.toBe('CLOBBERED'); // Tool-owned: overwritten
+  });
+});
+
+describe('run — greenfield foundation', () => {
+  const FOUNDATION: Answers = { integrations: [] };
+  const detect = async () => ({ ...(await greenfield(cwd)), defaultBranch: 'trunk' });
+
+  it('seeds harness.config.json from detected facts and never overwrites it', async () => {
+    await run(FOUNDATION, { cwd, exec, detect });
+    expect(JSON.parse(read('harness.config.json')).baseBranch).toBe('trunk');
+    writeFileSync(join(cwd, 'harness.config.json'), '{"baseBranch":"mine"}');
+    await run(FOUNDATION, { cwd, exec, detect });
+    expect(read('harness.config.json')).toBe('{"baseBranch":"mine"}');
+  });
+
+  it('writes .npmrc with save-prefix=~ before the first dependency install', async () => {
+    let npmrcAtInstall: string | undefined;
+    const spy: Exec = async (command, args) => {
+      if (command === 'npm' && args[0] === 'install') npmrcAtInstall = read('.npmrc');
+    };
+    await run(FULL, { cwd, exec: spy, detect });
+    expect(npmrcAtInstall).toContain('save-prefix=~');
+  });
+
+  it('keeps existing .npmrc lines around the managed block', async () => {
+    writeFileSync(join(cwd, '.npmrc'), 'registry=https://example.test/\n');
+    await run(FOUNDATION, { cwd, exec, detect });
+    expect(read('.npmrc')).toContain('registry=https://example.test/');
+    expect(read('.npmrc')).toContain('save-prefix=~');
+  });
+
+  it('writes engines.node and an .nvmrc', async () => {
+    await run(FOUNDATION, { cwd, exec, detect });
+    expect(JSON.parse(read('package.json')).engines.node).toBe('>=24 <25 || >=26');
+    expect(read('.nvmrc')).toBe('24\n');
+  });
+
+  it('generates npm scripts without POSIX shell code', async () => {
+    await run(FULL, { cwd, exec, detect });
+    const posix = /\$|`|;|\|\||[^|]\|[^|]|[<>]|^\s*[A-Z_]+=|\b(rm|cp|mv|cat|export|sh|bash|test)\b/;
+    for (const [name, script] of Object.entries(readPkg().scripts)) {
+      expect(script, `script ${name}`).not.toMatch(posix);
+    }
+  });
+
+  it('stops a brownfield Target before writing anything, even with a full selection', async () => {
+    mkdirSync(join(cwd, '.archgate'));
+    await expect(run(FULL, { cwd, exec, detect: realDetect })).rejects.toThrow(/update skill/);
+    expect(has('package.json')).toBe(false);
+    expect(calls).toEqual([]);
   });
 });
