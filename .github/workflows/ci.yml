@@ -105,3 +105,23 @@ jobs:
       # in-git, self-versioned) exercises. Guards the 0.1.1 first-run regression.
       - name: apply-smoke
         run: npm run smoke-apply
+
+  # Greenfield fixture e2e (epic #92): generate the harness into a fresh project,
+  # install for real, run the Target's own `verify`. Windows proves the output
+  # runs without POSIX shell; macOS runs nightly (nightly.yml). Every step below
+  # is one command so it runs under the Windows default shell too.
+  e2e:
+    name: greenfield e2e (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run e2e
