@@ -7,6 +7,7 @@ import { ghTracker } from './labels';
 import { mutationCommand } from './mutation/command';
 import { buildPlan } from './plan';
 import { orExit } from './prompt-util';
+import { renderCommand } from './render/command';
 import { detectOrStop } from './run';
 import { summarize } from './summary';
 import type { Action, Answers, IntegrationId } from './types';
@@ -109,7 +110,17 @@ async function mutation(args: string[]): Promise<void> {
   });
 }
 
+/** `typescript-ai-harness render <out-dir>`: the greenfield harness for the project in cwd, for the harness-update skill. */
+async function render(args: string[]): Promise<void> {
+  process.exitCode = await renderCommand(args, {
+    cwd: process.cwd(),
+    print: (text) => console.log(text),
+    printError: (text) => console.error(text),
+  });
+}
+
 export async function main(): Promise<void> {
+  if (process.argv[2] === 'render') return render(process.argv.slice(3));
   if (process.argv[2] === 'verify') return verify(process.argv.slice(3));
   if (process.argv[2] === 'mutation') return mutation(process.argv.slice(3));
   const dryRun = process.argv.includes('--dry-run');
