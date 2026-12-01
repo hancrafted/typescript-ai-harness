@@ -1,9 +1,7 @@
 import type { JsonObject } from '../../types';
 
-/** The team-shared file. Personal overrides belong in `settings.local.json`, which the harness never writes. */
 export const SETTINGS_FILE = '.claude/settings.json';
 
-/** Commands an unattended agent runs on its own: verify, worktrees, read and issue-workflow `gh` commands (never merge, delete or raw `gh api`), drive and the harness CLI. */
 export const ALLOW: string[] = [
   'Bash(npm run verify*)',
   'Bash(git worktree *)',
@@ -28,7 +26,6 @@ export const ALLOW: string[] = [
   'Skill(archgate:adr-author)',
 ];
 
-/** Secrets stay unread: the Read tool and the common shell readers. */
 export const DENY: string[] = [
   'Read(./.env)',
   'Read(./.env.*)',
@@ -38,7 +35,6 @@ export const DENY: string[] = [
   'Bash(grep * .env*)',
 ];
 
-/** The Matt Pocock plugin is never enabled: its skills come pinned through `skills-lock.json`. */
 export const settingsPatch = (): JsonObject => ({
   agent: 'archgate:developer',
   autoMemoryEnabled: false,

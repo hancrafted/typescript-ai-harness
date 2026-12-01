@@ -1,11 +1,3 @@
-/**
- * The docs/agents templates the engineering skills read in place of an
- * interactive `setup-matt-pocock-skills` run. They are CLI-owned (rewritten on
- * every run) and hold nothing project-specific, so every Target gets the same
- * bytes. Each one carries `type: agent-doc` (the markdown-harness root config)
- * and is laid out so oxfmt leaves it as it is. `grilling-format.md` is drive's.
- */
-
 const ISSUE_TRACKER = `---
 type: agent-doc
 title: Issue tracker on GitHub
@@ -193,7 +185,6 @@ The deliverable is a handoff prompt the user pastes into a new agent session. It
 State each premise the design rests on, so a later reader can reject it. When time runs out, write the handoff with what exists and mark the unfinished tree as unfinished. Act on the outcome only after the user confirms it.
 `;
 
-/** The docs/agents files, by Target path. */
 export const AGENT_DOCS: Record<string, string> = {
   'docs/agents/issue-tracker.md': ISSUE_TRACKER,
   'docs/agents/triage-labels.md': TRIAGE_LABELS,

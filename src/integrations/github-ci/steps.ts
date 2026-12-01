@@ -8,26 +8,18 @@ export const GITHUB_SCRIPT = 'actions/github-script@v8';
 export const HARNESS_COMMAND = 'npx typescript-ai-harness verify';
 export const HARNESS_DEPENDENCY = `${VERIFY_PACKAGE}@${HARNESS_VERSION}`;
 
-/** A YAML single-quoted scalar. */
 export const yamlString = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 
-/** A string literal inside a `${{ }}` expression. */
 export const exprString = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 
 export const indent = (lines: readonly string[], spaces: number): string[] =>
   lines.map((line) => (line === '' ? line : `${' '.repeat(spaces)}${line}`));
 
 export interface SetupOptions {
-  /** Full history: archgate and the boundary gate compare against the base branch. */
   fullHistory: boolean;
   archgate: boolean;
 }
 
-/**
- * The steps every job starts with: checkout, Node from `.nvmrc`, the `node_modules` cache (a hit skips
- * `npm ci`) and, with archgate, the cache of its launcher's binary download. Keys hash the lockfile, so a
- * dependency bump refreshes both caches.
- */
 export function setupSteps({ fullHistory, archgate }: SetupOptions): string[] {
   const lines = [
     `- uses: ${CHECKOUT}`,
@@ -57,7 +49,6 @@ export function setupSteps({ fullHistory, archgate }: SetupOptions): string[] {
   ];
 }
 
-/** The `jobs:` entry of one job: `id:` then its fields, indented. */
 export function job(id: string, body: readonly string[]): string[] {
   return [`  ${id}:`, ...indent(body, 4)];
 }

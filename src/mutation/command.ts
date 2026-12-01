@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+
 import { currentBranch, gitCommonDir, readChanges } from '../verify/git-facts';
 import { readConfig } from '../verify/read-config';
 import { harnessLockPath, TEST_LOCK_TIMING, withTestLock } from '../verify/test-lock';
@@ -16,7 +17,6 @@ export interface MutationIo {
 
 const USAGE = 'usage: typescript-ai-harness mutation [--gate]';
 
-/** fallow's launcher is a Node script, so it runs through Node on every OS with no shell. */
 const fallowLauncher = (cwd: string): string => path.join(cwd, 'node_modules', 'fallow', 'bin', 'fallow');
 
 function runFallow(args: string[], env: NodeJS.ProcessEnv, io: MutationIo): Promise<number> {
@@ -42,7 +42,6 @@ function mergeBaseOf(config: VerifyConfig, io: MutationIo): string | null {
   return changes.mergeBase ?? null;
 }
 
-/** A CI runner is not shared with other agents, so it needs no lock. */
 function underLock<T>(waitMilliseconds: number, io: MutationIo, fn: () => Promise<T>): Promise<T> {
   if (io.env.CI) return fn();
   const lock = harnessLockPath(io.cwd, gitCommonDir(io.cwd), 'mutation');
@@ -65,12 +64,6 @@ async function execute(mode: MutationMode, io: MutationIo): Promise<number> {
   return result.code;
 }
 
-/**
- * `typescript-ai-harness mutation [--gate]`: mutation testing through fallow. Without `--gate` it is the advisory
- * pre-push run on the changed code: it holds the mutation lock, shares one cache between the worktrees of the
- * repository, stops at the time cap and never blocks. With `--gate` it is the nightly run: the whole codebase,
- * and exit code 1 under the score threshold. Returns the exit code.
- */
 export async function mutationCommand(args: readonly string[], io: MutationIo): Promise<number> {
   const unknown = args.filter((arg) => arg !== '--gate');
   if (unknown.length > 0) {

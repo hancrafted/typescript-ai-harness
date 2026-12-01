@@ -16,7 +16,6 @@ function inline(value: JsonValue): string {
   return JSON.stringify(value);
 }
 
-/** Prettier breaks an array of several arrays or objects even when it would fit. */
 const mustBreak = (items: JsonValue[]): boolean => items.length > 1 && items.every(isContainer);
 
 const CLOSER = { '[': ']', '{': '}' } as const;
@@ -47,12 +46,6 @@ function format(value: JsonValue, indent: string, headWidth: number): string {
   return inline(value);
 }
 
-/**
- * Pretty-print JSON the way oxfmt and prettier lay it out: objects are
- * expanded, arrays stay on one line while they fit the print width (and do not
- * hold several containers), with 2-space indents. A generated config then
- * passes the Target's own `oxfmt --check` before its first format run.
- */
 export function formatJson(value: JsonValue): string {
   return `${format(value, '', 0)}\n`;
 }

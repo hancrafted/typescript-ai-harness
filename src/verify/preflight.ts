@@ -1,11 +1,8 @@
-/** Health of the checkout, read once before a Plan runs. Reading is behind `readCheckoutFacts`. */
 export interface CheckoutFacts {
   nodeModules: 'directory' | 'symlink' | 'missing';
-  /** The Target uses husky (a `.husky` folder or the dependency) but git does not run its hooks here. */
   huskyMissing: boolean;
   coreBare: boolean;
   coreSymlinksDisabled: boolean;
-  /** Entries of `.claude/rules` that are not real links (git wrote a text file where a link belongs). */
   claudeRulesNotLinks: string[];
 }
 

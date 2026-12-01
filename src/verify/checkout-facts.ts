@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, type Stats } from 'node:fs';
 import path from 'node:path';
+
 import { gitEnv } from './git-env';
 import type { CheckoutFacts } from './preflight';
 
@@ -46,7 +47,6 @@ function claudeRulesNotLinks(root: string): string[] {
     .sort();
 }
 
-/** Reads the checkout health the preflight judges. Writes nothing. */
 export function readCheckoutFacts(root: string): CheckoutFacts {
   return {
     nodeModules: nodeModulesKind(root),

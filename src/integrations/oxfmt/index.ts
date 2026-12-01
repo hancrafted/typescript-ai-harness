@@ -1,7 +1,6 @@
 import type { Integration } from '../../types';
 import { oxfmtConfig } from './template';
 
-/** oxfmt formats with import sorting. No sub-options. Adds `format` / `format:check` scripts. */
 export const oxfmt: Integration = {
   id: 'oxfmt',
   label: 'oxfmt — formatting with import sorting',

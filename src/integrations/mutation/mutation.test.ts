@@ -1,7 +1,9 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import type { Detector } from '../../facts';
 import { run } from '../../run';
 import type { Exec, IntegrationId } from '../../types';
@@ -15,7 +17,9 @@ const detect: Detector = async () => ({
 });
 
 let cwd: string;
+
 let installs: string[][];
+
 const exec: Exec = async (command, args) => {
   if (command === 'npm') installs.push(args);
 };
@@ -24,6 +28,7 @@ beforeEach(() => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-mutation-int-'));
   installs = [];
 });
+
 afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
@@ -34,8 +39,8 @@ const generate = (integrations: IntegrationId[]): Promise<unknown> =>
 const scripts = (): Record<string, string> =>
   (JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
 
-describe('mutation integration', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('mutation integration', () => {
     it('adds the test:mutation script that runs the mutation subcommand', async () => {
       // ARRANGE
       const integrations: IntegrationId[] = ['vitest', 'mutation'];
@@ -78,8 +83,10 @@ describe('mutation integration', () => {
       expect(readFileSync(join(cwd, '.gitignore'), 'utf8')).toContain('.fallow/');
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('mutation integration', () => {
     it('adds no script when mutation is not selected', async () => {
       // ARRANGE
       const integrations: IntegrationId[] = ['vitest'];
@@ -89,8 +96,10 @@ describe('mutation integration', () => {
       expect(scripts()['test:mutation']).toBeUndefined();
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('mutation integration', () => {
     it('writes no runner config when vitest is not selected', async () => {
       // ARRANGE
       const integrations: IntegrationId[] = ['mutation'];

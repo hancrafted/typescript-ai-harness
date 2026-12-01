@@ -13,7 +13,6 @@ export interface VerifyIo {
   env: NodeJS.ProcessEnv;
   print: (text: string) => void;
   printError: (text: string) => void;
-  /** Reads what git pipes to a pre-push hook; empty when stdin is a terminal. */
   readPushRefs: () => Promise<string>;
 }
 
@@ -27,7 +26,6 @@ function describePlan(plan: Plan, notes: readonly string[]): string[] {
 }
 
 function lockHold(io: VerifyIo): Hold {
-  // A CI runner is not shared with other agents, so it needs no lock.
   if (io.env.CI) return (fn) => fn();
   const lock = testLockPath(io.cwd, gitCommonDir(io.cwd));
   const branch = currentBranch(io.cwd);
@@ -46,10 +44,6 @@ async function plan(name: PlanName, config: VerifyConfig, io: VerifyIo): Promise
   return planFor(name, config, readChanges({ name, cwd: io.cwd, baseBranch: config.baseBranch, pushStdin }));
 }
 
-/**
- * `typescript-ai-harness verify <plan>`: composes the real ports (git, processes, lock,
- * CPU sampling) around the pure plans and the scheduler. Returns the exit code.
- */
 export async function verifyCommand(args: readonly string[], io: VerifyIo): Promise<number> {
   const name = PLAN_NAMES.find((candidate) => candidate === args[0]);
   if (name === undefined) {
@@ -85,7 +79,6 @@ async function execute(name: PlanName, dryRun: boolean, io: VerifyIo): Promise<n
   return passed ? 0 : 1;
 }
 
-/** What a pre-push hook gets on stdin; a terminal (a manual `verify push`) has none. */
 export async function readPushRefsFromStdin(): Promise<string> {
   if (process.stdin.isTTY) return '';
   const chunks: Buffer[] = [];

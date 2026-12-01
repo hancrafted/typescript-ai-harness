@@ -3,11 +3,6 @@ import { ciWorkflow } from './ci';
 import { nightlyWorkflow } from './nightly';
 import { HARNESS_DEPENDENCY } from './steps';
 
-/**
- * GitHub CI of the Target: `ci.yml` (static, unit, build, gate) and `nightly.yml` (slow lane, test budget, an
- * issue on failure). The workflows call the `verify` plans of the harness package, so the package is a
- * devDependency here even when the verify Integration is not selected. Tool-owned: rewritten on each run.
- */
 export const githubCi: Integration = {
   id: 'github-ci',
   label: 'github-ci — CI and nightly workflows (GitHub Actions)',

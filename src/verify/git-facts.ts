@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+
 import { gitEnv } from './git-env';
 import type { Changes, PlanName } from './types';
 
@@ -36,7 +37,6 @@ export function currentBranch(cwd: string): string {
   return runGit(cwd, ['branch', '--show-current']).stdout;
 }
 
-/** The default branch of the repository: origin's HEAD, else `init.defaultBranch`, else `main`. */
 export function detectBaseBranch(cwd: string): string {
   const head = runGit(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
   if (head.status === 0 && head.stdout !== '') return head.stdout.replace(/^origin\//, '');
@@ -44,7 +44,6 @@ export function detectBaseBranch(cwd: string): string {
   return configured.status === 0 && configured.stdout !== '' ? configured.stdout : 'main';
 }
 
-/** The remote-tracking branch when it exists, else the local one (a project without a remote). */
 function baseRef(cwd: string, baseBranch: string): string | null {
   const candidates = [`origin/${baseBranch}`, baseBranch];
   return (
@@ -60,14 +59,12 @@ function changesSinceBase(cwd: string, baseBranch: string): Required<Pick<Change
   return { mergeBase: base.stdout, paths: lines(mustGit(cwd, ['diff', '--name-only', base.stdout, 'HEAD']).stdout) };
 }
 
-/** The remote refs a pre-push hook is told about on stdin: `<local ref> <local sha> <remote ref> <remote sha>` per line. */
 export function pushedRefsOf(stdin: string): string[] {
   return lines(stdin)
     .map((line) => line.trim().split(/\s+/)[2])
     .filter((ref): ref is string => ref !== undefined && ref !== '');
 }
 
-/** What git says about the change set of a plan. The commit plan reads the staged files, the push plan the branch since its merge-base. */
 export interface ChangeRequest {
   name: PlanName;
   cwd: string;

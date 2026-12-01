@@ -63,11 +63,6 @@ function mutationSettings(config: Record<string, unknown>): MutationSettings {
   };
 }
 
-/**
- * The `verify` settings of the Target's `harness.config.json`. A missing key takes its
- * default (`baseBranch` the one detected from git); a malformed `extraVerifySteps` entry throws, because a silently dropped
- * check would make a green run prove less than the project asked for.
- */
 export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): VerifyConfig {
   const config = isRecord(raw) ? raw : {};
   const extra = config.extraVerifySteps ?? [];

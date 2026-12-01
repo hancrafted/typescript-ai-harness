@@ -2,22 +2,25 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { mutationRunnerConfig } from '../integrations/mutation/template';
 import { gitEnv } from '../verify/git-env';
 import { gitCommonDir } from '../verify/git-facts';
 import { harnessLockPath, withTestLock } from '../verify/test-lock';
 import { mutationCommand, type MutationIo } from './command';
 
-// Real fallow over a real git repository with real worktrees. Nothing is stubbed: the run mutates a small
-// project, the cache lands in the git common directory, and the lock is the real folder lock.
-
 const MODULES = path.resolve('node_modules');
+
 const SLOW = 90_000;
 
 let repo: string;
+
 let extra: string[];
+
 let out: string[];
+
 let err: string[];
 
 const git = (cwd: string, ...args: string[]): void => {
@@ -39,18 +42,20 @@ const io = (cwd: string, env: NodeJS.ProcessEnv = {}): MutationIo => ({
 });
 
 const ADD = 'export const add = (a: number, b: number): number => a + b;\n';
-const STRONG = `import { expect, it } from 'vitest';
+
+const STRONG = `import { expect, test as check } from 'vitest';
 import { add } from './add';
 
-it('adds', () => {
+check('adds', () => {
   expect(add(2, 3)).toBe(5);
   expect(add(-1, 1)).toBe(0);
 });
 `;
-const WEAK = `import { expect, it } from 'vitest';
+
+const WEAK = `import { expect, test as check } from 'vitest';
 import { add } from './add';
 
-it('runs', () => {
+check('runs', () => {
   expect(typeof add(2, 3)).toBe('number');
 });
 `;
@@ -89,8 +94,8 @@ afterEach(() => {
   for (const dir of [repo, ...extra]) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('mutationCommand', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('mutationCommand', () => {
     it(
       'mutates the changed code, reports the score, and keeps the cache in the git common directory',
       async () => {
@@ -142,8 +147,10 @@ describe('mutationCommand', () => {
       SLOW,
     );
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('mutationCommand', () => {
     it(
       'fails the gate when the score is under the threshold',
       async () => {
@@ -194,8 +201,10 @@ describe('mutationCommand', () => {
       expect(err.join('')).toContain('fallow is not installed');
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('mutationCommand', () => {
     it(
       'serialises runs through the mutation lock: a run that waits past the cap gives up without blocking',
       async () => {

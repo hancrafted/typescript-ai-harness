@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import type { Detector, Facts, Finding, Host, PackageManager, ZoneGlobs } from './facts';
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
@@ -64,7 +65,6 @@ function declaredDeps(cwd: string): DepMap {
   return { ...asDepMap(pkg.dependencies), ...asDepMap(pkg.devDependencies) };
 }
 
-/** A tag such as `latest` names no version, so it counts as the newest: it is kept, never downgraded. */
 const NEWEST = Number.MAX_SAFE_INTEGER;
 
 function typescriptMajor(cwd: string, deps: DepMap): number | undefined {
@@ -75,12 +75,19 @@ function typescriptMajor(cwd: string, deps: DepMap): number | undefined {
   return major === undefined ? NEWEST : Number(major);
 }
 
+const DTS_ENABLED = /(?<![\w$])dts\s*:\s*(?!false\b)\S/;
+
+function emitsDeclarations(configSource: string): boolean {
+  const withoutComments = configSource.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+  return DTS_ENABLED.test(withoutComments);
+}
+
 function tsupBuildsTypes(cwd: string, deps: DepMap): boolean {
   if (!('tsup' in deps)) return false;
   const configs = readdirSync(cwd).filter((name) => /^tsup\.config\.[cm]?[jt]s$/.test(name));
   const sources = configs.map((name) => readFileSync(join(cwd, name), 'utf8'));
   const scripts = JSON.stringify(readJson(join(cwd, 'package.json')).scripts ?? {});
-  return sources.some((text) => /\bdts\b/.test(text)) || /--dts\b/.test(scripts);
+  return sources.some(emitsDeclarations) || /--dts\b/.test(scripts);
 }
 
 function apiDependentTools(cwd: string, deps: DepMap): string[] {
@@ -89,7 +96,6 @@ function apiDependentTools(cwd: string, deps: DepMap): string[] {
   return found.sort();
 }
 
-/** The project's own `zoneGlobs` (HDEP-003 §2); absent or malformed means the defaults apply. */
 function zoneGlobs(cwd: string): ZoneGlobs | undefined {
   const value = readJson(join(cwd, 'harness.config.json')).zoneGlobs;
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as ZoneGlobs) : undefined;
@@ -106,7 +112,6 @@ function existingHarness(cwd: string, deps: DepMap): Finding[] {
   return found;
 }
 
-/** Real {@link Detector}: reads git, lockfiles, package.json and known harness files. Writes nothing. */
 export const detect: Detector = async (cwd) => {
   const deps = declaredDeps(cwd);
   const facts: Facts = {

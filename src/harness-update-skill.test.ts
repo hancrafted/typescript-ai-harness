@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+
 import { HARNESS_VERSION } from './harness-config';
 
 const SKILLS = path.resolve(import.meta.dirname, '..', 'skills');
@@ -16,7 +18,7 @@ function skill(name: string): { frontmatter: SkillFrontmatter; body: string } {
   const text = readFileSync(path.join(SKILLS, name, 'SKILL.md'), 'utf8');
   const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
   if (!match) throw new Error(`${name}/SKILL.md has no frontmatter`);
-  return { frontmatter: parse(match[1] as string) as SkillFrontmatter, body: match[2] as string };
+  return { frontmatter: parse(match[1]) as SkillFrontmatter, body: match[2] };
 }
 
 describe('success cases', () => {
@@ -59,7 +61,7 @@ describe('edge cases', () => {
     const folder = path.join(SKILLS, 'harness-update');
     const { body } = skill('harness-update');
     // ACT
-    const links = [...body.matchAll(/\]\(([^)#]+)\)/g)].map((m) => m[1] as string).filter((l) => !/^https?:/.test(l));
+    const links = [...body.matchAll(/\]\(([^)#]+)\)/g)].map((m) => m[1]).filter((l) => !/^https?:/.test(l));
     // ASSERT
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) expect(readdirSync(path.dirname(path.join(folder, link)))).toContain(path.basename(link));

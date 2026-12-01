@@ -1,7 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Append only missing entries to a user-extendable ignore file; never overwrite it (ADR-0002). */
 export function appendMissingLines(cwd: string, relativePath: string, lines: string[]): void {
   const path = join(cwd, relativePath);
   const existing = existsSync(path) ? readFileSync(path, 'utf8') : '';

@@ -1,16 +1,11 @@
-// Refresh the curated skills lock (`assets/skills-lock.json`) to the latest
-// upstream commit of each source. Run before each release: "latest" then means
-// "latest when we release", and every entry stays pinned to a commit. The real
-// registry adapter lives here; the logic is in src/skills-lock.ts and is tested
-// against a fake. Repo-local release tooling — never shipped into Target projects.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { CURATED } from '../src/integrations/skills/template';
 import {
   formatLock,
-  type LockEntry,
   refreshLock,
   resolveSkillsLockPath,
   SKILLS_CLI,
@@ -31,7 +26,6 @@ const githubRegistry: SkillsRegistry = {
     if (!commit) throw new Error(`no HEAD found for ${source}`);
     return commit;
   },
-  // The skills CLI computes each skill's hash itself: install into a scratch project and read its lock.
   async resolve(source, commit, names) {
     const scratch = mkdtempSync(join(tmpdir(), 'harness-skills-'));
     try {
@@ -39,10 +33,7 @@ const githubRegistry: SkillsRegistry = {
       capture('git', ['init', '--quiet'], scratch);
       const args = ['--yes', SKILLS_CLI, 'add', `${source}#${commit}`, '--agent', 'claude-code', '--yes'];
       capture('npx', [...args, '--skill', ...names], scratch);
-      return (JSON.parse(readFileSync(join(scratch, 'skills-lock.json'), 'utf8')) as SkillsLock).skills as Record<
-        string,
-        LockEntry
-      >;
+      return (JSON.parse(readFileSync(join(scratch, 'skills-lock.json'), 'utf8')) as SkillsLock).skills;
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }

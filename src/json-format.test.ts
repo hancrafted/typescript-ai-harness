@@ -1,29 +1,62 @@
 import { describe, expect, it } from 'vitest';
+
 import { formatJson } from './json-format';
+import type { JsonValue } from './types';
 
-describe('formatJson - success cases', () => {
-  it('keeps arrays on one line, with a trailing flat object inline', () => {
-    expect(formatJson({ files: ['a', 'b'], rule: ['error', { max: 7 }] })).toBe(
-      '{\n  "files": ["a", "b"],\n  "rule": ["error", { "max": 7 }]\n}\n',
-    );
-  });
+describe('success cases', () => {
+  describe('formatJson', () => {
+    it('keeps arrays on one line, with a trailing flat object inline', () => {
+      // ARRANGE
+      // ACT
+      const actual = formatJson({ files: ['a', 'b'], rule: ['error', { max: 7 }] });
+      // ASSERT
+      expect(actual).toBe('{\n  "files": ["a", "b"],\n  "rule": ["error", { "max": 7 }]\n}\n');
+    });
 
-  it('expands objects, and arrays of several objects', () => {
-    expect(formatJson({ list: [{ files: ['x'] }, { files: ['y'] }] })).toBe(
-      '{\n  "list": [\n    {\n      "files": ["x"]\n    },\n    {\n      "files": ["y"]\n    }\n  ]\n}\n',
-    );
+    it('expands objects, and arrays of several objects', () => {
+      // ARRANGE
+      // ACT
+      const actual = formatJson({ list: [{ files: ['x'] }, { files: ['y'] }] });
+      // ASSERT
+      expect(actual).toBe(
+        '{\n  "list": [\n    {\n      "files": ["x"]\n    },\n    {\n      "files": ["y"]\n    }\n  ]\n}\n',
+      );
+    });
   });
 });
 
-describe('formatJson - edge cases', () => {
-  it('expands a flat array that no longer fits the print width', () => {
-    const long = Array.from({ length: 12 }, (_, i) => `a-rather-long-entry-${i}`);
-    const out = formatJson({ long });
-    expect(out.split('\n').length).toBeGreaterThan(5);
-    expect(JSON.parse(out)).toEqual({ long });
+describe('failure cases', () => {
+  describe('formatJson', () => {
+    it('does not put an array of several objects on one line, even when it would fit', () => {
+      // ARRANGE
+      const value: JsonValue = { list: [{ a: 1 }, { b: 2 }] };
+      // ACT
+      const actual = formatJson(value);
+      // ASSERT
+      expect(actual).not.toContain('[{ "a": 1 }, { "b": 2 }]');
+      expect(JSON.parse(actual)).toEqual(value);
+    });
   });
+});
 
-  it('prints empty containers compactly', () => {
-    expect(formatJson({ a: [], b: {} })).toBe('{\n  "a": [],\n  "b": {}\n}\n');
+describe('edge cases', () => {
+  describe('formatJson', () => {
+    it('expands a flat array that no longer fits the print width', () => {
+      // ARRANGE
+      const long = Array.from({ length: 12 }, (_, i) => `a-rather-long-entry-${i}`);
+      // ACT
+      const out = formatJson({ long });
+      // ASSERT
+      expect(out.split('\n').length).toBeGreaterThan(5);
+      expect(JSON.parse(out)).toEqual({ long });
+    });
+
+    it('prints empty containers compactly', () => {
+      // ARRANGE
+      // ACT
+      const actual = formatJson({ a: [], b: {} });
+      // ASSERT
+      expect(actual).toBe('{\n  "a": [],\n  "b": {}\n}\n');
+    });
   });
 });

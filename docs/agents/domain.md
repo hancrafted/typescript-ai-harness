@@ -1,61 +1,51 @@
 ---
 type: agent-doc
-title: "Domain docs"
-description: "How the engineering skills should consume this repo's domain documentation (GLOSSARY.md and ADRs) when exploring the codebase."
+title: Domain docs
+description: Where the glossary and the decision records live, and how the engineering skills read and write them.
 ---
 
-# Domain Docs
+# Domain docs
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+How the engineering skills read and write the domain documentation of this repo. The layout is single-context: one `GLOSSARY.md` and one `docs/decision-records/` at the repo root.
+
+## Two kinds of decision
+
+| Name                | Lives in                 | Written by                                                  | Records                                                      |
+| ------------------- | ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| **ADR**             | `.archgate/adrs/`        | archgate (`archgate:adr-author`)                            | Binding coding rules, enforced by `archgate check`           |
+| **Decision record** | `docs/decision-records/` | Engineering skills (`/domain-modeling`, `/grill-with-docs`) | The reason for one design decision that a later change reads |
+
+<!-- harness:begin decision-records -->
+
+When an engineering skill says "ADR" (record an ADR, ADR-FORMAT.md, `docs/adr/`), it means a **decision record**. Write it to `docs/decision-records/NNNN-slug.md`, never to `docs/adr/` and never into `.archgate/adrs/`. Every decision record opens with this frontmatter:
+
+```md
+---
+type: decision-record
+title: Short title of the decision
+---
+```
+
+`GLOSSARY.md` keeps `type: glossary` in its frontmatter. When `/domain-modeling` creates or rewrites it, keep that line. `npm run check:docs` fails a decision record or a glossary without its frontmatter.
+
+<!-- harness:end decision-records -->
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root, or
-- **`GLOSSARY-MAP.md`** at the repo root if it exists — it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/decision-records/`** — read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/decision-records/` for context-scoped decisions.
+- **`GLOSSARY.md`** at the repo root.
+- **`docs/decision-records/`**: the decision records that touch the area you work in.
+- **`.archgate/adrs/`**: the binding ADRs. `archgate review-context` gives a short briefing.
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
-
-## Repo override
-
-**Override:** the `/domain-modeling` skill says `docs/adr/`. In this repo, write ADRs to `docs/decision-records/` instead, with frontmatter `type: decision-record` and `title`. Wherever the paths below say `docs/adr/`, read `docs/decision-records/`.
-
-## File structure
-
-Single-context repo (most repos):
-
-```
-/
-├── GLOSSARY.md
-├── docs/decision-records/
-│   ├── 0001-event-sourced-orders.md
-│   └── 0002-postgres-for-write-model.md
-└── src/
-```
-
-Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
-
-```
-/
-├── GLOSSARY-MAP.md
-├── docs/decision-records/                          ← system-wide decisions
-└── src/
-    ├── ordering/
-    │   ├── GLOSSARY.md
-    │   └── docs/decision-records/                  ← context-specific decisions
-    └── billing/
-        ├── GLOSSARY.md
-        └── docs/decision-records/
-```
+If `GLOSSARY.md` or `docs/decision-records/` does not exist, **proceed silently**. `/domain-modeling` creates them when a term or a decision is resolved.
 
 ## Use the glossary's vocabulary
 
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
+When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as `GLOSSARY.md` defines it, never a synonym it avoids. A concept the glossary lacks is a signal: you invent language the project does not use, or there is a real gap to note for `/domain-modeling`.
 
-If the concept you need isn't in the glossary yet, that's a signal — either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
+## Flag conflicts
 
-## Flag ADR conflicts
+When your output contradicts a decision record, say so and give the reason to reopen it:
 
-If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
+> _Contradicts decision record 0007 (event-sourced orders), but worth reopening because…_
 
-> _Contradicts ADR-0007 (event-sourced orders) — but worth reopening because…_
+A conflict with an archgate ADR is a blocker. Change the code, or raise a new ADR for a human to approve.

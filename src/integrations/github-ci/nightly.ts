@@ -3,10 +3,8 @@ import { CACHE, GITHUB_SCRIPT, HARNESS_COMMAND, indent, job, setupSteps } from '
 
 const HARNESS_PACKAGE_COMMAND = 'npx typescript-ai-harness';
 
-/** A job another Integration adds to the nightly run; `report` waits for it and files an issue when it fails. */
 export interface NightlyJob {
   id: string;
-  /** The job body as `name: ...` lines, unindented. */
   body: string[];
 }
 
@@ -33,10 +31,6 @@ function mutationJob(archgate: boolean): NightlyJob {
   };
 }
 
-/**
- * The nightly slot: jobs of other Integrations that run beside the slow lane. The mutation gate (the whole
- * codebase, not only the changed code) is a job of its own; it fails under the score threshold.
- */
 export function extraNightlyJobs(ctx: Pick<Ctx, 'selected'>): NightlyJob[] {
   return ctx.selected.includes('mutation') ? [mutationJob(ctx.selected.includes('archgate'))] : [];
 }
@@ -98,10 +92,6 @@ const HEADER = [
   'jobs:',
 ];
 
-/**
- * `nightly.yml` of the Target: the checks too slow for every pull request, and an issue when one fails. The
- * `slow` job runs the `verify nightly` plan: the whole slow lane and the fast suite for its time budget.
- */
 export function nightlyWorkflow(ctx: Pick<Ctx, 'facts' | 'selected'>): string {
   const extra = extraNightlyJobs(ctx);
   const needs = ['slow', ...extra.map((extraJob) => extraJob.id)];

@@ -1,4 +1,5 @@
 import path from 'node:path';
+
 import type { VitestJsonReport } from './types';
 
 export interface OverBudget {
@@ -7,7 +8,6 @@ export interface OverBudget {
   milliseconds: number;
 }
 
-/** The tests of a vitest JSON report that ran longer than the budget, slowest first. */
 export function overBudget(report: VitestJsonReport, budgetMilliseconds: number, root: string): OverBudget[] {
   return report.testResults
     .flatMap((result) =>

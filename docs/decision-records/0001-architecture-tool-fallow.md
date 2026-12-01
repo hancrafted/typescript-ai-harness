@@ -1,6 +1,6 @@
 ---
 type: decision-record
-title: "Architecture tool: fallow for boundaries and mutation"
+title: 'Architecture tool: fallow for boundaries and mutation'
 ---
 
 # Architecture tool: fallow for boundaries and mutation
@@ -38,30 +38,30 @@ The harness installs `fallow` and `fallow-type-aware` at the same exact version.
 
 ### Acceptance criteria
 
-| Criterion | fallow | dependency-cruiser + mutator |
-| --- | --- | --- |
-| No cycles | `circular-dependencies` found both seeded cycles, one through a test file | `no-circular` found both |
-| No orphans | `unused-files` (unreachable from an entry). Stricter, needs `entry` | `no-orphans` (no edges) |
-| No production import of devDependencies | `dev-dependencies-in-production` found the seeded import | `not-to-dev-dep` found it |
-| No unresolvable imports | `unresolved-imports` (alias) and `unlisted-dependencies` (package) found both | `not-to-unresolvable` found both |
-| No source import of tests | A `tests` zone with no `allow` from other zones found it | `not-to-test` found it |
-| HMOD `pure` (no builtins) | Rule pack `banned-import` with 92 specifiers (46 builtins, each bare and `node:`), generated from `node:module`. Found `node:fs`, `path`, `fs/promises` | Rule `to.dependencyTypes: ['core']` plus a builtin regex. Found the same three |
-| Type-only import rules | `allowTypeOnly` per zone worked. A type-only import of a devDependency raised no finding | `dependencyTypesNot: ['type-only']` worked. Same result for the devDependency |
-| TS 7 `paths` | Works on 7.0.2 and 7.1.0-beta. No TS API needed | Works with the swc parser and `@swc/core`. Breaking the alias raised unresolved errors, so the config is read |
-| Workspaces | `@ws/core` and per-package `paths` (`~/*`, `@app/*`) resolved | `@ws/core` resolved. Per-package `paths` unresolved under one root tsconfig (also on TS 6.0.3) |
-| Mutation, TS 7 and Vitest 5 | Ran on 7.0.2 + 5.1.2, 7.1.0-beta + 5.0.3. `--type-aware --typecheck` type-checks survivors | Ran on 7.0.2 + 5.1.2 and filtered non-compiling mutants up front (19 of 75 in this repo). Crashes on 7.1.0-beta without `--no-typecheck` |
-| `audit --base` gates boundaries | Yes. Verdict `fail`, exit 1, for a new boundary violation, boundary coverage gap, policy violation and cycle. Findings already on the base are `inherited` and do not fail (`gate: new-only`) | Not equal. `--baseline` and `--ignore-known` hold known violations |
-| fallow mutation licence | MIT. Mutation ran with no licence (`fallow license status`: not found). The licence covers only continuous runtime-coverage monitoring | MIT |
+| Criterion                               | fallow                                                                                                                                                                                        | dependency-cruiser + mutator                                                                                                             |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| No cycles                               | `circular-dependencies` found both seeded cycles, one through a test file                                                                                                                     | `no-circular` found both                                                                                                                 |
+| No orphans                              | `unused-files` (unreachable from an entry). Stricter, needs `entry`                                                                                                                           | `no-orphans` (no edges)                                                                                                                  |
+| No production import of devDependencies | `dev-dependencies-in-production` found the seeded import                                                                                                                                      | `not-to-dev-dep` found it                                                                                                                |
+| No unresolvable imports                 | `unresolved-imports` (alias) and `unlisted-dependencies` (package) found both                                                                                                                 | `not-to-unresolvable` found both                                                                                                         |
+| No source import of tests               | A `tests` zone with no `allow` from other zones found it                                                                                                                                      | `not-to-test` found it                                                                                                                   |
+| HMOD `pure` (no builtins)               | Rule pack `banned-import` with 92 specifiers (46 builtins, each bare and `node:`), generated from `node:module`. Found `node:fs`, `path`, `fs/promises`                                       | Rule `to.dependencyTypes: ['core']` plus a builtin regex. Found the same three                                                           |
+| Type-only import rules                  | `allowTypeOnly` per zone worked. A type-only import of a devDependency raised no finding                                                                                                      | `dependencyTypesNot: ['type-only']` worked. Same result for the devDependency                                                            |
+| TS 7 `paths`                            | Works on 7.0.2 and 7.1.0-beta. No TS API needed                                                                                                                                               | Works with the swc parser and `@swc/core`. Breaking the alias raised unresolved errors, so the config is read                            |
+| Workspaces                              | `@ws/core` and per-package `paths` (`~/*`, `@app/*`) resolved                                                                                                                                 | `@ws/core` resolved. Per-package `paths` unresolved under one root tsconfig (also on TS 6.0.3)                                           |
+| Mutation, TS 7 and Vitest 5             | Ran on 7.0.2 + 5.1.2, 7.1.0-beta + 5.0.3. `--type-aware --typecheck` type-checks survivors                                                                                                    | Ran on 7.0.2 + 5.1.2 and filtered non-compiling mutants up front (19 of 75 in this repo). Crashes on 7.1.0-beta without `--no-typecheck` |
+| `audit --base` gates boundaries         | Yes. Verdict `fail`, exit 1, for a new boundary violation, boundary coverage gap, policy violation and cycle. Findings already on the base are `inherited` and do not fail (`gate: new-only`) | Not equal. `--baseline` and `--ignore-known` hold known violations                                                                       |
+| fallow mutation licence                 | MIT. Mutation ran with no licence (`fallow license status`: not found). The licence covers only continuous runtime-coverage monitoring                                                        | MIT                                                                                                                                      |
 
 ### Time per lane (content-library, 14 cores, macOS)
 
-| Lane | fallow | dependency-cruiser + mutator |
-| --- | --- | --- |
-| Boundaries and cycles | 0.2 s warm, 0.6 s cold (13 zones) | 2.2 to 2.6 s (45 rules, 3,509 modules) |
-| Dead code, dupes, health and architecture (bare `fallow`) | 1.4 s warm, 1.9 s cold | not applicable |
-| PR gate on changed code | `audit --base`: 1.8 s warm, 2.0 s cold | `--affected` (see Considered Options) |
-| Mutation, 5 changed files, whole suite excluding `docs/` | 18 s cold, 1.7 s warm (161 mutants, score 90.1%) | 84 s cold with `--no-typecheck`, 9 s warm (255 mutants, score 91.8%) |
-| Fast test suite, for scale | 23 s | 23 s |
+| Lane                                                      | fallow                                           | dependency-cruiser + mutator                                         |
+| --------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------- |
+| Boundaries and cycles                                     | 0.2 s warm, 0.6 s cold (13 zones)                | 2.2 to 2.6 s (45 rules, 3,509 modules)                               |
+| Dead code, dupes, health and architecture (bare `fallow`) | 1.4 s warm, 1.9 s cold                           | not applicable                                                       |
+| PR gate on changed code                                   | `audit --base`: 1.8 s warm, 2.0 s cold           | `--affected` (see Considered Options)                                |
+| Mutation, 5 changed files, whole suite excluding `docs/`  | 18 s cold, 1.7 s warm (161 mutants, score 90.1%) | 84 s cold with `--no-typecheck`, 9 s warm (255 mutants, score 91.8%) |
+| Fast test suite, for scale                                | 23 s                                             | 23 s                                                                 |
 
 The mutation lanes mutate different sets, so the scores compare only in size. Mutator runs the whole suite in its dry run (661 files, 34 s). In this repo, both tools ran in about 3 to 5 s.
 
@@ -77,13 +77,13 @@ Both tools cap the run with a time budget (`--time-budget 4s` for fallow, `--tim
 
 Accepted. The command is `archgate adr domain add <name> <PREFIX>` (not `archgate domain add`). All five registered, were stored in `.archgate/config.json` under `domains`, and `archgate adr create` then produced `HADR-001` and `HMOD-001`, which `archgate adr list` shows with the new domains.
 
-| Name | Prefix |
-| --- | --- |
-| `harness-adr` | `HADR` |
-| `harness-code` | `HCODE` |
-| `harness-dep` | `HDEP` |
-| `harness-test` | `HTEST` |
-| `harness-module` | `HMOD` |
+| Name             | Prefix  |
+| ---------------- | ------- |
+| `harness-adr`    | `HADR`  |
+| `harness-code`   | `HCODE` |
+| `harness-dep`    | `HDEP`  |
+| `harness-test`   | `HTEST` |
+| `harness-module` | `HMOD`  |
 
 Domain names must be lowercase kebab-case. A later `archgate check` failed only on this repo's own GEN-001 shape rules (the generated stub lacks the six sections), not on the prefix. The CLI must write the `domains` map before it installs a harness ADR.
 

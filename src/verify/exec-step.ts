@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+
 import { ciLoad, idleFraction, loadFromIdle, testArgs, type CpuTimes, type Load } from './load';
 import type { Capabilities, Exec } from './scheduler';
 import type { Requirement, Step, StepRun, VitestJsonReport } from './types';
@@ -13,7 +14,6 @@ function quote(arg: string): string {
   return /[\s&|<>()^"]/.test(arg) ? `"${arg.replaceAll('"', '\\"')}"` : arg;
 }
 
-/** The project's own tools first: `node_modules/.bin` joins the PATH, so a Step names a tool without npx. */
 function envWithBin(root: string): NodeJS.ProcessEnv {
   const env = { ...process.env };
   const key = Object.keys(env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
@@ -23,7 +23,6 @@ function envWithBin(root: string): NodeJS.ProcessEnv {
 
 function spawnCollect(step: Step, args: string[], root: string): Promise<{ code: number; output: string }> {
   return new Promise((resolve, reject) => {
-    // Windows runs `.cmd` shims, which need a shell; the command line is one quoted string, no POSIX syntax.
     const child = WINDOWS
       ? spawn([step.command, ...args].map(quote).join(' '), { cwd: root, env: envWithBin(root), shell: true })
       : spawn(step.command, args, { cwd: root, env: envWithBin(root) });
@@ -49,7 +48,6 @@ function reportLocation(step: Step): { dir: string; file: string } | undefined {
   return { dir, file: path.join(dir, 'report.json') };
 }
 
-/** Runs a Step as a child process of the Target. A test Step gets the workers and timeout of the sampled load. */
 export function processExec(root: string, now: () => number): Exec {
   return async (step, load) => {
     const started = now();
@@ -77,7 +75,6 @@ function packageScripts(root: string): Record<string, unknown> {
   }
 }
 
-/** The Target's scripts, installed tools (`node_modules/.bin`) and files. */
 export function diskCapabilities(root: string): Capabilities {
   const scripts = packageScripts(root);
   return {
@@ -95,7 +92,6 @@ const sample = (): CpuTimes[] =>
 
 const SAMPLE_MILLISECONDS = 200;
 
-/** Machine load from two CPU samples; a CI runner is not shared, so it skips the sampling. */
 export async function sampleLoad(env: NodeJS.ProcessEnv = process.env): Promise<Load> {
   if (env.CI) return ciLoad(cpus().length);
   const before = sample();

@@ -1,25 +1,20 @@
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-/** Who holds a lock; written to the lock folder so a waiter can say whom it waits for. */
 export interface Holder {
   pid: number;
   branch: string;
   since: string;
-  /** Tells two holders with the same pid apart, so a release removes only its own lock. */
   token: string;
 }
 
 export interface LockTiming {
   pollMilliseconds: number;
   timeoutMilliseconds: number;
-  /** The holder touches its owner file this often. */
   heartbeatMilliseconds: number;
-  /** A lock whose owner file was not touched for this long is stale, even when its pid is alive (pid reuse). */
   staleMilliseconds: number;
 }
 
-/** The clock, the process table and the wait, behind a port so the lock is testable without waiting. */
 export interface LockPorts {
   isAlive(pid: number): boolean;
   now(): number;
@@ -34,13 +29,11 @@ export interface LockOptions {
 }
 
 const OWNER_FILE = 'owner.json';
-/** A lock folder with no owner file this young is being created, not abandoned. */
 const CREATION_GRACE_MILLISECONDS = 10_000;
 const BUSY_CODES = new Set(['EEXIST', 'ENOTEMPTY', 'EPERM', 'EACCES', 'EBUSY']);
 
 const errorCode = (error: unknown): string => (error as NodeJS.ErrnoException).code ?? '';
 
-/** `process.kill(pid, 0)` signals nothing; it only reports whether the process exists. Works on Windows. */
 export function processIsAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -63,7 +56,6 @@ function ageOf(file: string, now: number): number | null {
   return stats === undefined ? null : now - stats.mtimeMs;
 }
 
-/** True when nobody is running the work the lock stands for. */
 export function lockIsStale(lock: string, ports: LockPorts, timing: LockTiming): boolean {
   const holder = readHolder(lock);
   if (holder === null) return (ageOf(lock, ports.now()) ?? 0) > CREATION_GRACE_MILLISECONDS;
@@ -135,7 +127,6 @@ function release(lock: string, token: string): void {
 
 const SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 
-/** Releases the lock when the process is signalled, then lets the signal take its usual course. */
 function releaseOnSignals(onSignal: () => void): () => void {
   const handler = (signal: NodeJS.Signals): void => {
     onSignal();
@@ -148,11 +139,6 @@ function releaseOnSignals(onSignal: () => void): () => void {
   };
 }
 
-/**
- * Runs `fn` while holding the lock folder at `lock`. A folder is created atomically on
- * every OS, so two processes never both hold it. A holder that died (its pid is gone)
- * or stopped touching its owner file leaves a stale lock, which the next waiter removes.
- */
 export async function withLock<T>(lock: string, options: LockOptions, fn: () => Promise<T>): Promise<T> {
   mkdirSync(path.dirname(lock), { recursive: true });
   const token = `${process.pid}-${options.ports.now()}`;

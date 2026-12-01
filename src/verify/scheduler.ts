@@ -2,22 +2,18 @@ import { budgetReport, overBudget } from './budget';
 import type { Load } from './load';
 import type { Plan, Requirement, Step, StepRun } from './types';
 
-/** What the Target offers: scripts, installed tools and files. Behind a port; the real one reads the disk. */
 export interface Capabilities {
   has(requirement: Requirement): boolean;
 }
 
-/** Runs one Step to its end. `load` is set for a test Step: the executor adds the workers and timeout. */
 export type Exec = (step: Step, load: Load | undefined) => Promise<StepRun>;
 
-/** Holds the test lock while `fn` runs, taking it once for all test Steps of a Plan. */
 export type Hold = (fn: () => Promise<void>) => Promise<void>;
 
 export interface SchedulerPorts {
   exec: Exec;
   capabilities: Capabilities;
   hold: Hold;
-  /** Samples the machine load; called after the lock is taken, so waiting for the lock does not count as load. */
   sampleLoad: () => Promise<Load>;
   print: (text: string) => void;
   root: string;
@@ -43,12 +39,6 @@ function heldOnce(hold: Hold): { take: () => Promise<void>; release: () => Promi
   return { take, release };
 }
 
-/**
- * Wraps an executor so every Step with `testLock` runs while one hold of the lock is
- * kept across all of them, and the hold ends after the last locked Step. A Plan that
- * has two locked Steps therefore waits for the lock once, and no other agent's suite
- * runs between them.
- */
 export function holdAcrossLockedSteps(
   plan: Plan,
   run: (step: Step) => Promise<StepRun>,
@@ -117,11 +107,6 @@ function printBudget(outcomes: readonly Outcome[], ports: SchedulerPorts): boole
   return exceeded;
 }
 
-/**
- * Runs the phases in order; the Steps of a phase run together. A failed Step ends its
- * phase and fails the Plan. Returns true when the Plan passed. A Step the Target cannot
- * run (a missing script or tool) is skipped and named, never failed.
- */
 export async function runPlan(plan: Plan, ports: SchedulerPorts): Promise<boolean> {
   const withLoad = async (step: Step): Promise<StepRun> =>
     ports.exec(step, step.test === undefined ? undefined : await ports.sampleLoad());

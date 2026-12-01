@@ -12,14 +12,12 @@ function mergeValue(existing: JsonValue | undefined, patch: JsonValue): JsonValu
   return patch;
 }
 
-/** Objects merge key by key, arrays union (existing first), anything else takes the patch. Existing-only keys survive. */
 export function mergeObjects(existing: JsonObject, patch: JsonObject): JsonObject {
   const merged: JsonObject = { ...existing };
   for (const [key, value] of Object.entries(patch)) merged[key] = mergeValue(existing[key], value);
   return merged;
 }
 
-/** Merge `patch` into the JSON text `existing` (empty or absent text counts as `{}`); throws on invalid JSON. */
 export function mergeJsonText(existing: string | undefined, patch: JsonObject, label: string): string {
   let base: JsonValue = {};
   if (existing?.trim()) {
