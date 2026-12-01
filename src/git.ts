@@ -1,12 +1,13 @@
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+import { gitEnv } from './git-env';
+
+export function git(cwd: string, args: string[]): string | undefined {
+  const result = spawnSync('git', args, { cwd, env: gitEnv(), encoding: 'utf8' });
+  const out = (result.stdout ?? '').trim();
+  return result.status === 0 && out ? out : undefined;
+}
 
 export function isInsideGitWorkTree(cwd: string): boolean {
-  let dir = cwd;
-  for (;;) {
-    if (existsSync(join(dir, '.git'))) return true;
-    const parent = dirname(dir);
-    if (parent === dir) return false;
-    dir = parent;
-  }
+  return git(cwd, ['rev-parse', '--is-inside-work-tree']) === 'true';
 }

@@ -2,16 +2,11 @@ import { join, posix } from 'node:path';
 
 import { multiselect } from '@clack/prompts';
 
-import { type BundleAdr, readBundleAdrs, resolveBundleRoot } from '../../bundle';
+import { type BundleAdr, harnessAdrs, readBundleAdrs, resolveBundleRoot } from '../../bundle';
 import { type BundleManifest, domainsOf, MANIFEST_FILE, readManifest, selectPacks } from '../../manifest';
 import { orExit } from '../../prompt-util';
 import type { Action, ArchgateChoice, Ctx, Integration } from '../../types';
 import { ARCHGATE_DEP } from './template';
-
-export function harnessAdrs(packs: string[] = []): BundleAdr[] {
-  const bundleRoot = resolveBundleRoot();
-  return readBundleAdrs(bundleRoot, selectPacks(readManifest(bundleRoot), packs));
-}
 
 function copyActions(bundleRoot: string, files: string[]): Action[] {
   return files.map((relative) => ({

@@ -65,6 +65,7 @@ function ciProblems(workflow: Workflow): string[] {
     ['unit runs the unit plan', runs(jobs.unit, 'verify unit')],
     ['build runs only when a build script exists', String(jobs.build?.if).includes('outputs.build')],
     ['build runs the build script', runs(jobs.build, 'npm run build')],
+    ['build runs the build-lane tests', runs(jobs.build, 'verify build')],
     ['gate needs static, unit and build', ['static', 'unit', 'build'].every((id) => jobs.gate?.needs?.includes(id))],
     ['gate runs even after a failed job', jobs.gate?.if === 'always()'],
     ['push and pull request triggers', Boolean(workflow.on.push && 'pull_request' in workflow.on)],
@@ -196,10 +197,10 @@ describe('success cases', () => {
 
     it('decides the build job from the build script at run time, with Node and no shell', async () => {
       // ARRANGE
-      const { ci } = await generate(FULL);
       // ACT
-      const detect = ci.jobs.static?.steps.find((step) => step.run?.includes('scripts'));
+      const { ci } = await generate(FULL);
       // ASSERT
+      const detect = ci.jobs.static?.steps.find((step) => step.run?.includes('scripts'));
       expect(detect?.shell).toBe('node {0}');
       expect(detect?.run).toContain("hasOwn(scripts, 'build')");
       expect(ci.jobs.build?.if).toBe("needs.static.outputs.build == 'true'");
@@ -212,6 +213,11 @@ describe('failure cases', () => {
     it.each([
       ['the build job', (ci: Workflow) => delete ci.jobs.build, 'the four jobs static, unit, build, gate'],
       ['the gate job', (ci: Workflow) => delete ci.jobs.gate, 'the four jobs static, unit, build, gate'],
+      [
+        'the build tests',
+        (ci: Workflow) => (ci.jobs.build.steps = ci.jobs.build.steps.filter((s) => !s.run?.includes('verify build'))),
+        'build runs the build-lane tests',
+      ],
       [
         'the unit plan',
         (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => !s.run?.includes('verify unit'))),
@@ -244,37 +250,41 @@ describe('failure cases', () => {
     ])('reports a ci.yml edit that drops %s', async (_what, edit, problem) => {
       // ARRANGE
       const { ci } = await generate(FULL);
-      // ACT
       edit(ci);
+      // ACT
+      const problems = ciProblems(ci);
       // ASSERT
-      expect(ciProblems(ci)).toContain(problem);
+      expect(problems).toContain(problem);
     });
 
     it('reports a nightly.yml edit that drops the mutation gate flag', async () => {
       // ARRANGE
       const { nightly } = await generate(FULL);
-      // ACT
       nightly.jobs.mutation.steps = nightly.jobs.mutation.steps.filter((s) => !s.run?.includes('--gate'));
+      // ACT
+      const problems = mutationProblems(nightly);
       // ASSERT
-      expect(mutationProblems(nightly)).toContain('the mutation gate runs over the whole codebase');
+      expect(problems).toContain('the mutation gate runs over the whole codebase');
     });
 
     it('reports a nightly.yml edit that drops the issue filing', async () => {
       // ARRANGE
       const { nightly } = await generate(FULL);
-      // ACT
       delete nightly.jobs.report;
+      // ACT
+      const problems = nightlyProblems(nightly);
       // ASSERT
-      expect(nightlyProblems(nightly)).toContain('report files an issue');
+      expect(problems).toContain('report files an issue');
     });
 
     it('reports a step written as POSIX shell', async () => {
       // ARRANGE
       const { ci } = await generate(FULL);
-      // ACT
       ci.jobs.unit.steps.push({ name: 'sh', run: 'test -f a && echo "$HOME"' });
+      // ACT
+      const problems = shellProblems(ci);
       // ASSERT
-      expect(shellProblems(ci)).toHaveLength(1);
+      expect(problems).toHaveLength(1);
     });
   });
 });

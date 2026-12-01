@@ -4,6 +4,7 @@ import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { gitEnv } from '../git-env';
 import { ciLoad, idleFraction, loadFromIdle, testArgs, type CpuTimes, type Load } from './load';
 import type { Capabilities, Exec } from './scheduler';
 import type { Requirement, Step, StepRun, VitestJsonReport } from './types';
@@ -15,7 +16,7 @@ function quote(arg: string): string {
 }
 
 function envWithBin(root: string): NodeJS.ProcessEnv {
-  const env = { ...process.env };
+  const env = gitEnv();
   const key = Object.keys(env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
   env[key] = `${path.join(root, 'node_modules', '.bin')}${path.delimiter}${env[key] ?? ''}`;
   return env;

@@ -43,7 +43,7 @@
     "knip": "knip",
     "boundaries": "fallow dead-code",
     "test:mutation": "tsx bin/typescript-ai-harness.mjs mutation",
-    "check:docs": "mh check && mh check --root .archgate && mh check --root docs/learnings/drive --config .agents/skills/learnings/markdown-harness.config.yaml && node .agents/skills/learnings/scripts/learnings.ts check",
+    "check:docs": "mh check && mh check --root .archgate --config .archgate/markdown-harness.config.yaml && mh check --root docs/learnings/drive --config .agents/skills/learnings/markdown-harness.config.yaml && node .agents/skills/learnings/scripts/learnings.ts check",
     "verify": "tsx bin/typescript-ai-harness.mjs verify verify",
     "verify:quick": "tsx bin/typescript-ai-harness.mjs verify quick",
     "verify:commit": "tsx bin/typescript-ai-harness.mjs verify commit",

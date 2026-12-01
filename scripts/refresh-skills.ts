@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { gitEnv } from '../src/git-env';
 import { CURATED } from '../src/integrations/skills/template';
 import {
   formatLock,
@@ -14,7 +15,12 @@ import {
 } from '../src/skills-lock';
 
 function capture(command: string, args: string[], cwd: string): string {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
+  const result = spawnSync(command, args, {
+    cwd,
+    env: gitEnv(),
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+  });
   if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed:\n${result.stderr}`);
   return result.stdout;
 }

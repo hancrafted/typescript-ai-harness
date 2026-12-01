@@ -1,18 +1,17 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { runGit } from '../test-git';
 import { readCheckoutFacts } from './checkout-facts';
-import { gitEnv } from './git-env';
 import { findViolations } from './preflight';
 
 let dir: string;
 
 const git = (...args: string[]): void => {
-  execFileSync('git', args, { cwd: dir, stdio: 'ignore', env: gitEnv() });
+  runGit(dir, ...args);
 };
 
 beforeEach(() => {

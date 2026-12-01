@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
-import { gitEnv } from './git-env';
+import { gitEnv } from '../git-env';
 import type { Changes, PlanName } from './types';
 
 interface GitRun {

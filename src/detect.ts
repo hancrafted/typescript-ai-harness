@@ -1,8 +1,8 @@
-import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Detector, Facts, Finding, Host, PackageManager, ZoneGlobs } from './facts';
+import { git } from './git';
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['pnpm-lock.yaml', 'pnpm'],
@@ -14,14 +14,6 @@ const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
 const API_DEPENDENT = ['ts-jest', 'typedoc', 'vue-tsc', '@angular/core', '@angular/cli', 'next'];
 
 const ESLINT_CONFIG = /^(eslint\.config\.[cm]?[jt]s|\.eslintrc(\..+)?)$/;
-
-function git(cwd: string, args: string[]): string | undefined {
-  const env = { ...process.env };
-  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[key];
-  const result = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
-  const out = result.stdout.trim();
-  return result.status === 0 && out ? out : undefined;
-}
 
 function defaultBranch(cwd: string): string {
   const head = git(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);

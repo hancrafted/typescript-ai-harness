@@ -151,6 +151,16 @@ describe('edge cases', () => {
       expect(status).toBe(0);
     });
 
+    it('leaves a top-level adrs/ folder of the project ungoverned', () => {
+      // ARRANGE
+      write('adrs/0001-own.md', doc({}));
+      write('docs/adrs/0002-own.md', doc({}));
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(0);
+    });
+
     it('checks only the root corpus when archgate is not selected', async () => {
       // ARRANGE
       rmSync(join(cwd, '.archgate'), { recursive: true, force: true });

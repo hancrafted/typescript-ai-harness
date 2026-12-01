@@ -51,6 +51,15 @@ describe('edge cases', () => {
       expect(JSON.parse(out)).toEqual({ long });
     });
 
+    it('counts the comma after a property when it decides to expand an array', () => {
+      // ARRANGE
+      const exactFit = 'x'.repeat(109);
+      // ACT
+      const actual = formatJson({ k: [exactFit], z: [exactFit] });
+      // ASSERT
+      expect(actual).toBe(`{\n  "k": [\n    "${exactFit}"\n  ],\n  "z": ["${exactFit}"]\n}\n`);
+    });
+
     it('prints empty containers compactly', () => {
       // ARRANGE
       // ACT

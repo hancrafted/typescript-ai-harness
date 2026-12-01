@@ -2,9 +2,11 @@ import type { IntegrationId } from '../../types';
 
 export const MARKDOWN_HARNESS_DEP = '@hancrafted/markdown-harness@~0.0.7';
 
+export const ARCHGATE_DOCS_CONFIG_PATH = '.archgate/markdown-harness.config.yaml';
+
 export function checkDocsScript(selected: IntegrationId[]): string {
   const runs = ['mh check'];
-  if (selected.includes('archgate')) runs.push('mh check --root .archgate');
+  if (selected.includes('archgate')) runs.push(`mh check --root .archgate --config ${ARCHGATE_DOCS_CONFIG_PATH}`);
   return runs.join(' && ');
 }
 
@@ -44,8 +46,13 @@ frontmatter:
           allowed:
             - value: glossary
               intent: The terms of this project, each with the one meaning it has here.
-    # The walker never enters .archgate/, so check:docs runs a second time with
-    # --root .archgate. From that root, the ADR folder is adrs/.
+`;
+
+export const ARCHGATE_DOCS_CONFIG = `# markdown-harness config for .archgate/. The walker never enters a dot-directory,
+# so check:docs runs a second time with --root .archgate and this config. From
+# that root, the ADR folder is adrs/. The root config does not govern a top-level adrs/ of the project.
+frontmatter:
+  rules:
     - ruleId: archgate-adr
       folders: [adrs/]
       intent: archgate reads an ADR by its frontmatter, so every ADR says it is an ADR and names its decision

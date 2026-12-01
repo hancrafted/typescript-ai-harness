@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { type BundlePack, MANIFEST_FILE, readManifest } from './manifest';
+import { type BundlePack, MANIFEST_FILE, readManifest, selectPacks } from './manifest';
 
 const ADRS_DIR = 'adrs';
 
@@ -85,4 +85,9 @@ function copyOne(canonical: string, assetRoot: string, relative: string): void {
   const dest = join(assetRoot, relative);
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(join(canonical, relative), dest);
+}
+
+export function harnessAdrs(packs: string[] = []): BundleAdr[] {
+  const bundleRoot = resolveBundleRoot();
+  return readBundleAdrs(bundleRoot, selectPacks(readManifest(bundleRoot), packs));
 }

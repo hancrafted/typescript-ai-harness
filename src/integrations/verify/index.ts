@@ -1,12 +1,10 @@
-import { HARNESS_VERSION } from '../../harness-config';
+import { HARNESS_PACKAGE, HARNESS_VERSION } from '../../harness-config';
 import type { Integration } from '../../types';
-
-export const VERIFY_PACKAGE = '@hancrafted/typescript-ai-harness';
 
 export const verify: Integration = {
   id: 'verify',
   label: 'verify — local CI plans (quick, commit, verify, push) with a test lock',
-  devDependencies: [`${VERIFY_PACKAGE}@${HARNESS_VERSION}`],
+  devDependencies: [`${HARNESS_PACKAGE}@${HARNESS_VERSION}`],
 
   plan() {
     const command = 'typescript-ai-harness verify';

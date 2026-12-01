@@ -32,7 +32,7 @@ const BASE_RULES = [
   'boundary-violation',
 ];
 
-const UNZONED_ROOT_FILES = ['*.config.{ts,mts,cts,js,mjs,cjs}'];
+const UNZONED_ROOT_FILES = ['*.config.{ts,mts,cts,js,mjs,cjs}', 'vitest.setup.ts'];
 
 const PACKAGE_ENTRIES = 'src/packages/*/*.{ts,tsx,mts,cts}';
 
@@ -50,7 +50,13 @@ export function fallowConfig(zoneGlobs: ZoneGlobs | undefined, hmod: boolean, ig
   const config: JsonObject = {
     $schema: './node_modules/fallow/schema.json',
     minimumVersion: FALLOW_VERSION,
-    entry: [...(hmod ? [PACKAGE_ENTRIES] : []), ...TEST_GLOBS, 'vitest.slow.config.ts', 'vitest.mutation.config.ts'],
+    entry: [
+      ...(hmod ? [PACKAGE_ENTRIES] : []),
+      ...TEST_GLOBS,
+      'vitest.slow.config.ts',
+      'vitest.build.config.ts',
+      'vitest.mutation.config.ts',
+    ],
     ignorePatterns: ignores,
     rules: Object.fromEntries([
       ...severities(KNIP_OWNED, 'off'),

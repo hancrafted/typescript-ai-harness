@@ -6,8 +6,8 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { harnessAdrs } from './bundle';
 import type { Detector } from './facts';
-import { harnessAdrs } from './integrations/archgate';
 import type { Label, LabelTracker } from './labels';
 import { run, type RunOpts } from './run';
 import type { Answers, Exec } from './types';

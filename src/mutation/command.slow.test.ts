@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { mutationRunnerConfig } from '../integrations/mutation/template';
-import { gitEnv } from '../verify/git-env';
+import { runGit } from '../test-git';
 import { gitCommonDir } from '../verify/git-facts';
 import { harnessLockPath, withTestLock } from '../verify/test-lock';
 import { mutationCommand, type MutationIo } from './command';
@@ -24,7 +23,7 @@ let out: string[];
 let err: string[];
 
 const git = (cwd: string, ...args: string[]): void => {
-  execFileSync('git', args, { cwd, stdio: 'ignore', env: gitEnv() });
+  runGit(cwd, ...args);
 };
 
 const write = (cwd: string, files: Record<string, string>): void => {

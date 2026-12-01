@@ -14,7 +14,9 @@
     "node_modules/**",
     "dist/**",
     "coverage/**",
-    ".archgate/**"
+    ".archgate/**",
+    "src/test-git.ts",
+    "vitest.setup.ts"
   ],
   "rules": {
     "unused-exports": "off",
@@ -37,6 +39,11 @@
       {
         "name": "tests",
         "patterns": ["**/*.test.{ts,tsx,mts,cts}", "**/*.spec.{ts,tsx,mts,cts}"],
+        "publicFiles": []
+      },
+      {
+        "name": "shared",
+        "patterns": ["src/git-env.ts"],
         "publicFiles": []
       },
       {
@@ -73,32 +80,37 @@
     "rules": [
       {
         "from": "tests",
-        "allow": ["verify", "mutation", "src", "scripts", "bin", "assets"],
+        "allow": ["verify", "mutation", "src", "scripts", "bin", "assets", "shared"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "shared",
+        "allow": ["shared"],
         "allowTypeOnly": []
       },
       {
         "from": "verify",
-        "allow": ["verify"],
+        "allow": ["verify", "shared"],
         "allowTypeOnly": []
       },
       {
         "from": "mutation",
-        "allow": ["mutation", "verify"],
+        "allow": ["mutation", "verify", "shared"],
         "allowTypeOnly": []
       },
       {
         "from": "src",
-        "allow": ["src", "verify", "mutation"],
+        "allow": ["src", "verify", "mutation", "shared"],
         "allowTypeOnly": []
       },
       {
         "from": "scripts",
-        "allow": ["scripts", "src"],
+        "allow": ["scripts", "src", "shared"],
         "allowTypeOnly": []
       },
       {
         "from": "bin",
-        "allow": ["bin", "src"],
+        "allow": ["bin", "src", "shared"],
         "allowTypeOnly": []
       },
       {

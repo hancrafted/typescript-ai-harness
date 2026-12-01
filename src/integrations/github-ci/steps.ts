@@ -1,12 +1,11 @@
-import { HARNESS_VERSION } from '../../harness-config';
-import { VERIFY_PACKAGE } from '../verify';
+import { HARNESS_PACKAGE, HARNESS_VERSION } from '../../harness-config';
 
 export const CHECKOUT = 'actions/checkout@v7';
 export const SETUP_NODE = 'actions/setup-node@v7';
 export const CACHE = 'actions/cache@v6';
 export const GITHUB_SCRIPT = 'actions/github-script@v8';
 export const HARNESS_COMMAND = 'npx typescript-ai-harness verify';
-export const HARNESS_DEPENDENCY = `${VERIFY_PACKAGE}@${HARNESS_VERSION}`;
+export const HARNESS_DEPENDENCY = `${HARNESS_PACKAGE}@${HARNESS_VERSION}`;
 
 export const yamlString = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 

@@ -1,4 +1,3 @@
-import { applyManagedBlock } from '../../managed-block';
 import type { HuskyHook, IntegrationId } from '../../types';
 import { DRIVE_GUARD } from '../skills/template';
 
@@ -27,12 +26,13 @@ function hookCommand(hook: HuskyHook, selected: IntegrationId[]): string {
   return selected.includes('verify') ? withVerify : without;
 }
 
-function preCommitHook(selected: IntegrationId[]): string {
-  const verify = hookCommand('pre-commit', selected);
-  if (!selected.includes('skills')) return verify;
-  return `${applyManagedBlock(undefined, { body: DRIVE_GUARD, comment: 'hash', name: 'drive' })}${verify}`;
+export interface HookBlock {
+  name: string;
+  body: string;
 }
 
-export function hookBody(hook: HuskyHook, selected: IntegrationId[]): string {
-  return hook === 'pre-commit' ? preCommitHook(selected) : hookCommand(hook, selected);
+export function hookBlocks(hook: HuskyHook, selected: IntegrationId[]): HookBlock[] {
+  const checks = { name: 'checks', body: hookCommand(hook, selected) };
+  if (hook === 'pre-commit' && selected.includes('skills')) return [{ name: 'drive', body: DRIVE_GUARD }, checks];
+  return [checks];
 }

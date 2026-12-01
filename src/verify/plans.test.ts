@@ -70,6 +70,16 @@ describe('success cases', () => {
     });
   });
 
+  describe('CI plans', () => {
+    it('build is the build-lane tests alone, the CI build job runs the script itself', () => {
+      // ARRANGE
+      // ACT
+      const { plan } = planFor('build', config);
+      // ASSERT
+      expect(names(plan)).toEqual([['build-tests']]);
+    });
+  });
+
   describe('docs-only lanes', () => {
     it('commit runs the docs lane and the staged autofix only', () => {
       // ARRANGE
@@ -113,10 +123,11 @@ describe('success cases', () => {
   describe('push plan slow lane', () => {
     it('limits the slow lane to the changes since the merge-base', () => {
       // ARRANGE
-      const { plan } = planFor('push', config, { paths: ['src/a.ts'], mergeBase: 'abc123' });
+      const changes = { paths: ['src/a.ts'], mergeBase: 'abc123' };
       // ACT
-      const slow = plan.phases.flat().find((step) => step.name === 'slow');
+      const { plan } = planFor('push', config, changes);
       // ASSERT
+      const slow = plan.phases.flat().find((step) => step.name === 'slow');
       expect(slow?.args).toEqual([
         'run',
         '--config',
@@ -210,10 +221,11 @@ describe('edge cases', () => {
   describe('push plan slow lane', () => {
     it('keeps the mutation lane as an advisory Step that needs a test:mutation script and its own lock', () => {
       // ARRANGE
-      const { plan } = planFor('push', config, { paths: ['src/a.ts'], mergeBase: 'abc' });
+      const changes = { paths: ['src/a.ts'], mergeBase: 'abc' };
       // ACT
-      const mutation = plan.phases.flat().find((step) => step.lane === 'mutation');
+      const { plan } = planFor('push', config, changes);
       // ASSERT
+      const mutation = plan.phases.flat().find((step) => step.lane === 'mutation');
       expect(mutation?.requires).toEqual({ script: 'test:mutation' });
       expect(mutation?.testLock).toBeUndefined();
       expect(mutation?.showOutput).toBe(true);
@@ -238,6 +250,17 @@ describe('edge cases', () => {
       expect(notes).toContain('push to main: building');
     });
 
+    it('runs the build tests in a phase after the build', () => {
+      // ARRANGE
+      const inputs = { paths: ['src/a.ts'], mergeBase: 'abc', pushedRefs: [] };
+      // ACT
+      const { plan } = planFor('push', withBuild, inputs);
+      // ASSERT
+      const order = plan.phases.flat().map((step) => step.name);
+      expect(order.indexOf('build-tests')).toBe(order.indexOf('build') + 1);
+      expect(plan.phases.at(-1)?.[0]?.args).toEqual(['run', '--config', 'vitest.build.config.ts', '--passWithNoTests']);
+    });
+
     it('builds when a build input changed, skips when none did', () => {
       // ARRANGE
       // ACT
@@ -256,6 +279,15 @@ describe('edge cases', () => {
 describe('failure cases', () => {
   describe('push plan build', () => {
     const buildOf = (plan: Plan): boolean => plan.phases.flat().some((step) => step.name === 'build');
+
+    it('never runs build tests without a build', () => {
+      // ARRANGE
+      const inputs = { paths: ['src/a.ts'], mergeBase: null };
+      // ACT
+      const { plan } = planFor('push', config, inputs);
+      // ASSERT
+      expect(plan.phases.flat().map((step) => step.name)).not.toContain('build-tests');
+    });
 
     it('never builds without a build script', () => {
       // ARRANGE

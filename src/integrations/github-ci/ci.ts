@@ -97,7 +97,7 @@ export function ciWorkflow(ctx: Facing): string {
     ...checkJob({
       id: 'build',
       setup: { fullHistory: false, archgate },
-      steps: ['- name: Build', '  run: npm run build'],
+      steps: ['- name: Build', '  run: npm run build', '- name: Build tests', `  run: ${HARNESS_COMMAND} build`],
       head: ['needs: static', "if: needs.static.outputs.build == 'true'"],
     }),
     '',

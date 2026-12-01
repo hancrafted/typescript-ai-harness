@@ -131,36 +131,37 @@ Running the tool again performs an **update from this repo as the single source 
 Only the scripts for the integrations you selected are added. The `verify*` scripts call the
 `verify` subcommand of the installed harness package; no verify source is copied into your project:
 
-| Script          | Provided by      | Command                                                                     |
-| --------------- | ---------------- | --------------------------------------------------------------------------- |
-| `test`          | vitest           | `vitest run`                                                                |
-| `test:watch`    | vitest           | `vitest watch`                                                              |
-| `lint`          | oxlint           | `oxlint --type-aware .`                                                     |
-| `format`        | oxfmt            | `oxfmt .`                                                                   |
-| `format:check`  | oxfmt            | `oxfmt --check .`                                                           |
-| `knip`          | knip             | `knip`                                                                      |
-| `check:docs`    | markdown-harness | `mh check && mh check --root .archgate` (the second run only with archgate) |
-| `verify`        | verify           | `typescript-ai-harness verify verify` (see below)                           |
-| `verify:quick`  | verify           | `typescript-ai-harness verify quick`                                        |
-| `verify:commit` | verify           | `typescript-ai-harness verify commit`                                       |
-| `verify:push`   | verify           | `typescript-ai-harness verify push`                                         |
-| `prepare`       | husky            | `husky` (wires hooks on install)                                            |
+| Script          | Provided by      | Command                                                                                                                     |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `test`          | vitest           | `vitest run`                                                                                                                |
+| `test:watch`    | vitest           | `vitest watch`                                                                                                              |
+| `lint`          | oxlint           | `oxlint --type-aware .`                                                                                                     |
+| `format`        | oxfmt            | `oxfmt .`                                                                                                                   |
+| `format:check`  | oxfmt            | `oxfmt --check .`                                                                                                           |
+| `knip`          | knip             | `knip`                                                                                                                      |
+| `check:docs`    | markdown-harness | `mh check && mh check --root .archgate --config .archgate/markdown-harness.config.yaml` (the second run only with archgate) |
+| `verify`        | verify           | `typescript-ai-harness verify verify` (see below)                                                                           |
+| `verify:quick`  | verify           | `typescript-ai-harness verify quick`                                                                                        |
+| `verify:commit` | verify           | `typescript-ai-harness verify commit`                                                                                       |
+| `verify:push`   | verify           | `typescript-ai-harness verify push`                                                                                         |
+| `prepare`       | husky            | `husky` (wires hooks on install)                                                                                            |
 
 ### The `verify` subcommand (local CI for several agents)
 
-`typescript-ai-harness verify <quick|commit|verify|push|static|unit|nightly> [--dry-run]` runs a plan of checks. A step
+`typescript-ai-harness verify <quick|commit|verify|push|static|unit|nightly|build> [--dry-run]` runs a plan of checks. A step
 whose script or tool the project lacks is skipped and named, never failed. Pre-commit runs `commit`,
 pre-push runs `push`.
 
-| Plan      | Steps                                                                                                                                                                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quick`   | oxlint, format check, tsc, tests for changed files                                                                                                                                                                                                |
-| `commit`  | preflight, lint-staged, archgate, `check:docs`, tsc, tests for changed files                                                                                                                                                                      |
-| `verify`  | preflight, archgate, `check:docs`, format, then oxlint (type-aware), tsc, the whole fast suite, knip, boundaries                                                                                                                                  |
-| `push`    | `verify`, then the slow lane (`vitest.slow.config.ts`) for code changed since the merge-base with the default branch, the `test:mutation` script when it exists, and the build script when a push to the default branch or a build input needs it |
-| `static`  | the CI `static` job: archgate, `check:docs`, format, then oxlint, tsc, knip, boundaries (no tests, no preflight)                                                                                                                                  |
-| `unit`    | the CI `unit` job: the whole fast suite, with the budget                                                                                                                                                                                          |
-| `nightly` | the nightly job: the whole slow lane (none is fine) beside the fast suite for the budget                                                                                                                                                          |
+| Plan      | Steps                                                                                                                                                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quick`   | oxlint, format check, tsc, tests for changed files                                                                                                                                                                                                                                               |
+| `commit`  | preflight, lint-staged, archgate, `check:docs`, tsc, tests for changed files                                                                                                                                                                                                                     |
+| `verify`  | preflight, archgate, `check:docs`, format, then oxlint (type-aware), tsc, the whole fast suite, knip, boundaries                                                                                                                                                                                 |
+| `push`    | `verify`, then the slow lane (`vitest.slow.config.ts`) for code changed since the merge-base with the default branch, the `test:mutation` script when it exists, the build script and then the build lane (`vitest.build.config.ts`) when a push to the default branch or a build input needs it |
+| `static`  | the CI `static` job: archgate, `check:docs`, format, then oxlint, tsc, knip, boundaries (no tests, no preflight)                                                                                                                                                                                 |
+| `unit`    | the CI `unit` job: the whole fast suite, with the budget                                                                                                                                                                                                                                         |
+| `build`   | the CI `build` job, after `npm run build`: the build lane (`*.build.test.ts`, `vitest.build.config.ts`; none is fine)                                                                                                                                                                            |
+| `nightly` | the nightly job: the whole slow lane (none is fine) beside the fast suite for the budget                                                                                                                                                                                                         |
 
 - **Lanes.** A docs-only change (Markdown only) runs just the docs lane (archgate, `check:docs`, format) in the commit and push plans.
 - **Test lock.** Test suites hold a lock in the git common directory, so agents in several worktrees queue instead of overloading the machine. A dead holder is detected with a Node process check, and a holder that stops touching its owner file is stale. Works on Windows, Linux and macOS.
@@ -208,6 +209,10 @@ repo (so a staged change can never commit a red tree).
   every harness ADR; a run deletes harness ADRs the manifest no longer lists, and their
   `.claude/rules` links, and never touches your ADRs. Project values (source globs, exemptions,
   the JSDoc allowlist, zones) come from `harness.config.json`, which is written once.
+- **Deselecting HMOD.** Deselecting HMOD on a later run does not delete its ADRs; only a manifest
+  drop does. The `harness-update` skill handles it.
+- **Pre-push mutation.** Without a merge-base with the default branch, the pre-push mutation run
+  mutates everything, bounded by `mutationTimeBudgetSeconds`.
 - Deferred: an adaptation skill that fits the generic templates to a project's actual layout,
   and full Keep-a-Changelog commit-body validation.
 

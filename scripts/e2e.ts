@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { realExec } from '../src/exec';
-import { HARNESS_VERSION } from '../src/harness-config';
+import { HARNESS_PACKAGE, HARNESS_VERSION } from '../src/harness-config';
 import { registry } from '../src/integrations/registry';
 import { run } from '../src/run';
 import type { Exec } from '../src/types';
@@ -69,8 +69,6 @@ function assertSkills(cwd: string): void {
     throw new Error('skills: .gitignore lacks local folders');
 }
 
-const HARNESS_PACKAGE = '@hancrafted/typescript-ai-harness';
-
 function packHarness(into: string): string {
   const shell = process.platform === 'win32';
   const build = spawnSync('npm', ['run', 'build'], { stdio: 'inherit', shell });
@@ -81,7 +79,7 @@ function packHarness(into: string): string {
   return join(into, file);
 }
 
-function withLocalHarness(exec: Exec, tarball: string): Exec {
+function redirectHarnessInstallToTarball(exec: Exec, tarball: string): Exec {
   return (command, args, opts) =>
     exec(
       command,
@@ -104,6 +102,33 @@ function assertVerifyScripts(cwd: string): void {
       throw new Error(`script ${name} does not call the verify subcommand`);
   }
   if (!existsSync(join(cwd, 'vitest.slow.config.ts'))) throw new Error('vitest.slow.config.ts is missing');
+}
+
+function assertVitestSetup(cwd: string): void {
+  const setup = readFileSync(join(cwd, 'vitest.setup.ts'), 'utf8');
+  if (!setup.includes("'GIT_DIR'") || !setup.includes('delete env[name]'))
+    throw new Error('vitest.setup.ts does not clear the repository variables');
+  for (const config of ['vitest.config.ts', 'vitest.slow.config.ts', 'vitest.build.config.ts']) {
+    if (!readFileSync(join(cwd, config), 'utf8').includes("setupFiles: ['./vitest.setup.ts']"))
+      throw new Error(`${config} does not use vitest.setup.ts`);
+  }
+}
+
+function assertHooks(cwd: string): void {
+  const preCommit = readFileSync(join(cwd, '.husky/pre-commit'), 'utf8');
+  const prePush = readFileSync(join(cwd, '.husky/pre-push'), 'utf8');
+  const expected: [string, string, string][] = [
+    [
+      'pre-commit',
+      preCommit,
+      '# harness:begin drive\nnode .agents/skills/drive/scripts/drive.ts guard\n# harness:end drive',
+    ],
+    ['pre-commit', preCommit, '# harness:begin checks\nnpm run -s verify:commit\n# harness:end checks'],
+    ['pre-push', prePush, '# harness:begin checks\nnpm run -s verify:push\n# harness:end checks'],
+  ];
+  for (const [hook, contents, block] of expected) {
+    if (!contents.includes(block)) throw new Error(`husky: ${hook} lacks managed block ${block.split('\n')[0]}`);
+  }
 }
 
 async function commitFixture(cwd: string): Promise<void> {
@@ -161,7 +186,7 @@ async function main(): Promise<void> {
   const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-e2e-')));
   const packs = mkdtempSync(join(tmpdir(), 'harness-e2e-pack-'));
   try {
-    const exec = withLocalHarness(realExec, packHarness(packs));
+    const exec = redirectHarnessInstallToTarball(realExec, packHarness(packs));
     seedFixture(cwd);
     await realExec('git', ['init', '--quiet'], { cwd });
     const log = (message: string): void => console.log(message);
@@ -171,6 +196,8 @@ async function main(): Promise<void> {
     assertSkills(cwd);
     restoreHarnessRange(cwd);
     assertVerifyScripts(cwd);
+    assertHooks(cwd);
+    assertVitestSetup(cwd);
     assertClaudeSettings(cwd);
     assertWorkflows(cwd);
     await commitFixture(cwd);

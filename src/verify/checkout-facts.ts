@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, type Stats } from 'node:fs';
 import path from 'node:path';
 
-import { gitEnv } from './git-env';
+import { gitEnv } from '../git-env';
 import type { CheckoutFacts } from './preflight';
 
 function gitConfig(cwd: string, key: string): string {
