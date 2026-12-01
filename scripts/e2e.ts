@@ -73,6 +73,37 @@ function assertSkills(cwd: string): void {
     throw new Error('skills: .gitignore lacks local folders');
 }
 
+// drive's setup merges its SubagentStart/Stop hooks into .claude/settings.json AFTER the CLI's
+// own merge, so both halves must be present at the end.
+interface ClaudeSettings {
+  agent: string;
+  autoMemoryEnabled: boolean;
+  enabledPlugins: Record<string, boolean>;
+  permissions: { allow: string[]; deny: string[] };
+  hooks: Record<string, unknown[]>;
+}
+
+function failedClaudeChecks(s: ClaudeSettings): string[] {
+  const checks: [string, boolean][] = [
+    ['agent is archgate:developer', s.agent === 'archgate:developer'],
+    ['autoMemoryEnabled is false', s.autoMemoryEnabled === false],
+    ['archgate plugin enabled', s.enabledPlugins['archgate@archgate'] === true],
+    ['verify allowlisted', s.permissions.allow.includes('Bash(npm run verify*)')],
+    ['.env read denied', s.permissions.deny.includes('Read(./.env)')],
+    ['drive SubagentStart hook kept', Array.isArray(s.hooks.SubagentStart)],
+    ['drive SubagentStop hook kept', Array.isArray(s.hooks.SubagentStop)],
+  ];
+  return checks.filter(([, ok]) => !ok).map(([name]) => name);
+}
+
+function assertClaudeSettings(cwd: string): void {
+  if (existsSync(join(cwd, '.claude/settings.local.json')))
+    throw new Error('claude-settings: settings.local.json written');
+  const settings = JSON.parse(readFileSync(join(cwd, '.claude/settings.json'), 'utf8')) as ClaudeSettings;
+  const failed = failedClaudeChecks(settings);
+  if (failed.length) throw new Error(`claude-settings: not satisfied: ${failed.join(', ')}`);
+}
+
 async function main(): Promise<void> {
   const cwd = mkdtempSync(join(tmpdir(), 'harness-e2e-'));
   try {
@@ -84,6 +115,7 @@ async function main(): Promise<void> {
     for (const notice of notices) console.log(`notice ${notice}`);
     assertToolchain(cwd);
     assertSkills(cwd);
+    assertClaudeSettings(cwd);
     await realExec('npm', ['run', 'verify'], { cwd });
     console.log('✓ e2e: greenfield fixture generated, installed and verified');
   } finally {

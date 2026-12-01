@@ -4,7 +4,7 @@ import { type BundleAdr, readBundleAdrs, resolveBundleRoot } from '../../bundle'
 import { type BundleManifest, domainsOf, MANIFEST_FILE, readManifest, selectPacks } from '../../manifest';
 import { orExit } from '../../prompt-util';
 import type { Action, ArchgateChoice, Ctx, Integration } from '../../types';
-import { ARCHGATE_DEP, claudeSettingsLocal } from './template';
+import { ARCHGATE_DEP } from './template';
 
 /**
  * The harness ADRs a selection installs, in install order: every required pack
@@ -86,7 +86,6 @@ export const archgate: Integration = {
       retireAction(bundleRoot, manifest),
       ...copyActions(bundleRoot, files),
       ...linkActions(adrs),
-      { kind: 'writeFile', path: '.claude/settings.local.json', contents: claudeSettingsLocal(), overwrite: false },
     ];
   },
 };
