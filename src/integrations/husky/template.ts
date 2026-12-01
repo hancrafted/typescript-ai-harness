@@ -11,7 +11,7 @@ const q = (command: string): string => `"${command}"`;
  */
 export function lintStagedConfig(selected: IntegrationId[]): string {
   const tsFixers: string[] = [];
-  if (selected.includes('oxlint')) tsFixers.push('oxlint --fix');
+  if (selected.includes('oxlint')) tsFixers.push('oxlint --fix --no-error-on-unmatched-pattern');
   if (selected.includes('oxfmt')) tsFixers.push('oxfmt --write --no-error-on-unmatched-pattern');
   const entries: string[] = [];
   if (tsFixers.length) entries.push(`"*.ts": [${tsFixers.map(q).join(', ')}]`);

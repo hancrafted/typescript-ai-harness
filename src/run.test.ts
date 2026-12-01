@@ -154,7 +154,7 @@ describe('run — cross-Integration composition', () => {
   it('lint-staged runs oxfmt and non-type-aware oxlint only', async () => {
     await run(FULL, { cwd, exec });
     const staged = JSON.stringify(JSON.parse(read('.lintstagedrc.json')));
-    expect(staged).toContain('oxlint --fix');
+    expect(staged).toContain('oxlint --fix --no-error-on-unmatched-pattern');
     expect(staged).toContain('oxfmt --write');
     expect(staged).not.toContain('--type-aware');
   });
