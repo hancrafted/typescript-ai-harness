@@ -14,6 +14,8 @@ export interface Facts {
   host: Host;
   /** Tools that need the TypeScript compiler API (TS 6 fallback input for later tickets). */
   apiDependentTools: string[];
+  /** Major version of the TypeScript already in the Target (installed, else declared); absent when none. */
+  typescriptMajor?: number;
   /** Existing harness or toolchain parts; non-empty means brownfield. */
   existing: Finding[];
 }

@@ -9,7 +9,7 @@
 
 import type { Facts } from './facts';
 
-export type IntegrationId = 'archgate' | 'eslint' | 'prettier' | 'vitest' | 'husky' | 'knip' | 'trivy';
+export type IntegrationId = 'archgate' | 'oxlint' | 'oxfmt' | 'vitest' | 'husky' | 'knip' | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
 export type Exec = (command: string, args: string[], opts: { cwd: string }) => Promise<void>;
@@ -47,7 +47,9 @@ export type Action =
   // body: a copy would let archgate open the file and invert its
   // `adr-claude-rules-symlink` check, turning every ADR into a false violation
   // (ADR-0010 §5). Creation failure is loud — never a copy fallback.
-  | { kind: 'symlink'; path: string; target: string };
+  | { kind: 'symlink'; path: string; target: string }
+  // A message for the developer (for example why TypeScript 6 was chosen). Changes nothing.
+  | { kind: 'notice'; message: string };
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
 export interface JsonObject {
@@ -67,15 +69,13 @@ export interface Ctx {
 /** archgate has no sub-options: the snapshot is fixed to editor `claude` (ADR-0005). */
 export type ArchgateChoice = Record<string, never>;
 
-export type EslintRuleId = 'complexity' | 'max-lines-per-function' | 'max-params' | 'max-depth' | 'max-lines';
-export interface EslintChoice {
-  rules: EslintRuleId[];
+export type CleanCodeRuleId = 'complexity' | 'max-lines-per-function' | 'max-params' | 'max-depth' | 'max-lines';
+export interface OxlintChoice {
+  rules: CleanCodeRuleId[];
 }
 
-export type ImportSort = 'organize-imports' | 'ianvs' | 'off';
-export interface PrettierChoice {
-  importSort: ImportSort;
-}
+/** oxfmt has no sub-options: import sorting is always on. */
+export type OxfmtChoice = Record<string, never>;
 
 /** vitest has no sub-options in the MVP. */
 export type VitestChoice = Record<string, never>;
@@ -92,7 +92,7 @@ export type KnipChoice = Record<string, never>;
 export type TrivyChoice = Record<string, never>;
 
 export type SubChoice =
-  ArchgateChoice | EslintChoice | PrettierChoice | VitestChoice | HuskyChoice | KnipChoice | TrivyChoice | undefined;
+  ArchgateChoice | OxlintChoice | OxfmtChoice | VitestChoice | HuskyChoice | KnipChoice | TrivyChoice | undefined;
 
 /**
  * A resolved set of user decisions. The interactive `@clack` layer produces
@@ -101,8 +101,8 @@ export type SubChoice =
 export interface Answers {
   integrations: IntegrationId[];
   archgate?: ArchgateChoice;
-  eslint?: EslintChoice;
-  prettier?: PrettierChoice;
+  oxlint?: OxlintChoice;
+  oxfmt?: OxfmtChoice;
   vitest?: VitestChoice;
   husky?: HuskyChoice;
   knip?: KnipChoice;

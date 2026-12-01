@@ -59,6 +59,7 @@ async function confirmAndApply(answers: Answers, target: Target): Promise<void> 
   progress.start('Applying harness');
   await apply(actions, { cwd, exec: realExec, log: (message) => progress.message(message) });
   progress.stop('Harness applied.');
+  for (const action of actions) if (action.kind === 'notice') log.warn(action.message);
   if (answers.integrations.includes('archgate')) {
     // Both modes now direct-write and never install the Claude plugin (ADR-0005
     // v4 retired the `archgate init` shell-out that used to do it interactively),

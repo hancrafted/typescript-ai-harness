@@ -2,7 +2,7 @@ import { join, posix } from 'node:path';
 import { readBundleLayout, resolveBundleRoot } from '../../bundle';
 import { ADR_CORE, supportingFiles } from '../../harness-config';
 import type { Action, Integration } from '../../types';
-import { ARCHGATE_DEP, archgateConfig, claudeSettingsLocal, RULES_DTS_PRETTIER_IGNORE } from './template';
+import { ARCHGATE_DEP, archgateConfig, claudeSettingsLocal } from './template';
 
 /**
  * archgate Integration — **unified deterministic direct-write** (ADR-0005 v4).
@@ -36,10 +36,9 @@ import { ARCHGATE_DEP, archgateConfig, claudeSettingsLocal, RULES_DTS_PRETTIER_I
  *   No `.typescript-ai-harness.json`: it configures the frontmatter governance
  *   the bundle no longer ships, so seeding one would hand a Target a config file
  *   with no reader.
- * - `appendLines` — `.archgate/rules.d.ts` into `.prettierignore` (append-only):
- *   the committed copy is `@generated` in archgate's own style, so it is excluded
- *   from `prettier --check` rather than reformatted (a reformat would drift from
- *   what `archgate check` regenerates).
+ * - The `oxfmt` Integration excludes `.archgate/rules.d.ts` from formatting when
+ *   archgate is selected: the committed copy is `@generated` in archgate's own
+ *   style, and a reformat would drift from what `archgate check` regenerates.
  *
  * `rules.d.ts` is `@generated` by `archgate check`, but the CLI still seeds the
  * committed copy as a Tool-owned bundle file (above) so the governance workspace
@@ -79,7 +78,6 @@ export const archgate: Integration = {
       ...linkRules,
       { kind: 'writeFile', path: '.archgate/config.json', contents: archgateConfig(), overwrite: false },
       { kind: 'writeFile', path: '.claude/settings.local.json', contents: claudeSettingsLocal(), overwrite: false },
-      { kind: 'appendLines', path: '.prettierignore', lines: RULES_DTS_PRETTIER_IGNORE },
     ];
   },
 };

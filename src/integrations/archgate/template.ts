@@ -45,13 +45,3 @@ export const claudeSettingsLocal = (): string => `{
   }
 }
 `;
-
-/**
- * Append-only `.prettierignore` entry for archgate's generated `rules.d.ts`. The
- * file is committed and seeded as a Tool-owned bundle member (ADR-0005 v5) so a
- * Target type-checks its own ADR rules from the first run — but it is `@generated`
- * in archgate's own style and does not conform to the seeded prettier config, so
- * it is excluded from `prettier --check`, never reformatted (a reformat would
- * drift from what `archgate check` regenerates). Replaces v4's `.gitignore` entry.
- */
-export const RULES_DTS_PRETTIER_IGNORE = ['.archgate/rules.d.ts'];

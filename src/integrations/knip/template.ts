@@ -1,4 +1,10 @@
 import type { IntegrationId } from '../../types';
+import { HARNESS_IGNORES } from '../oxlint/template';
+
+/** Dependencies only skills import (drive reads YAML); the project itself never does. */
+const SKILL_ONLY_DEPENDENCIES = ['yaml'];
+
+const quoted = (values: string[]): string => `[${values.map((value) => `"${value}"`).join(', ')}]`;
 
 /**
  * knip's `knip.json`. Zero-config auto-detection already resolves entry points
@@ -9,9 +15,8 @@ import type { IntegrationId } from '../../types';
  * When archgate is also selected, its `.archgate/adrs/*.rules.ts` files are
  * executed by `archgate check` rather than imported, so they are declared as
  * entry points (and folded into `project`) to keep them off the "unused"
- * report — the same cross-Integration composition eslint uses for prettier
- * (ADR-0008). Assembled as prettier-clean JSON (inline arrays, no trailing
- * comma) so the file passes a target's own `prettier --check .`.
+ * report (ADR-0008 cross-Integration composition). Assembled as oxfmt-clean JSON (inline arrays, no trailing
+ * comma) so the file passes a target's own `oxfmt --check .`.
  */
 export function knipConfig(selected: IntegrationId[]): string {
   const withArchgate = selected.includes('archgate');
@@ -20,7 +25,9 @@ export function knipConfig(selected: IntegrationId[]): string {
 
   const lines = ['"$schema": "https://unpkg.com/knip@6/schema.json"'];
   if (withArchgate) lines.push('"entry": [".archgate/adrs/*.rules.ts"]');
-  lines.push(`"project": [${project.map((glob) => `"${glob}"`).join(', ')}]`);
+  lines.push(`"project": ${quoted(project)}`);
+  lines.push(`"ignore": ${quoted(HARNESS_IGNORES)}`);
+  lines.push(`"ignoreDependencies": ${quoted(SKILL_ONLY_DEPENDENCIES)}`);
   lines.push('"ignoreExportsUsedInFile": true');
 
   return `{\n${lines.map((line) => `  ${line}`).join(',\n')}\n}\n`;

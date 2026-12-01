@@ -57,6 +57,37 @@ describe('detect — success cases', () => {
   });
 });
 
+describe('detect — TypeScript facts', () => {
+  it('reads the major version of the declared TypeScript range', async () => {
+    pkg({ devDependencies: { typescript: '~7.0.2' } });
+    expect((await detect(cwd)).typescriptMajor).toBe(7);
+  });
+
+  it('prefers the installed TypeScript over the declared range', async () => {
+    pkg({ devDependencies: { typescript: '^5.0.0' } });
+    touch('node_modules/typescript/package.json', JSON.stringify({ version: '6.0.3' }));
+    expect((await detect(cwd)).typescriptMajor).toBe(6);
+  });
+
+  it('has no TypeScript major when none is declared or installed', async () => {
+    pkg({});
+    expect((await detect(cwd)).typescriptMajor).toBeUndefined();
+  });
+
+  it('treats a dist-tag range as the newest so it is never downgraded', async () => {
+    pkg({ devDependencies: { typescript: 'latest' } });
+    expect((await detect(cwd)).typescriptMajor).toBeGreaterThanOrEqual(7);
+  });
+
+  it('reports tsup only when its config builds type declarations', async () => {
+    pkg({ devDependencies: { tsup: '8.0.0' } });
+    touch('tsup.config.ts', 'export default { entry: ["src/index.ts"] };');
+    expect((await detect(cwd)).apiDependentTools).toEqual([]);
+    touch('tsup.config.ts', 'export default { entry: ["src/index.ts"], dts: true };');
+    expect((await detect(cwd)).apiDependentTools).toEqual(['tsup (dts)']);
+  });
+});
+
 describe('run — failure cases', () => {
   it.each([
     ['pnpm-lock.yaml', 'pnpm'],

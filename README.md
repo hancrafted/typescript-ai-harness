@@ -9,8 +9,8 @@ description: "Project README — what the harness installs, how to run the CLI, 
 An interactive CLI that installs and updates a standard dev-tooling **harness** in
 any Node/TypeScript project — so you stop re-deriving the same boilerplate by hand.
 
-One command stands up [archgate](https://www.npmjs.com/package/archgate), ESLint,
-Prettier, Vitest, Knip, Husky, and a Trivy CI scan, wires the `verify` scripts and git
+One command stands up [archgate](https://www.npmjs.com/package/archgate), oxlint
+(type-aware), oxfmt, TypeScript 7, Vitest 5, Knip, Husky, and a Trivy CI scan, wires the `verify` scripts and git
 hooks, and applies everything in a single pass. Re-run it any time to pull the latest version of the
 harness — it updates in place without clobbering your project metadata.
 
@@ -54,9 +54,9 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 | Integration | What it sets up |
 | --- | --- |
 | **archgate** — deterministic ADR governance | Runs `archgate init` to scaffold `.archgate/` governance |
-| **eslint** — linting | A generic two-tier `eslint.config.mjs` (ESM) |
-| **prettier** — formatting | An opinionated `.prettierrc.json` + `.prettierignore` |
-| **vitest** — testing | A minimal `vitest.config.ts` (v8 coverage available) |
+| **oxlint** — type-aware linting | `.oxlintrc.json` with the clean-code rules + `oxlint-tsgolint` for type-aware rules |
+| **oxfmt** — formatting with import sorting | `.oxfmtrc.json` (import sorting built in, no plugin) |
+| **vitest** — testing | A minimal Vitest 5 `vitest.config.ts` (v8 coverage available) |
 | **knip** — unused files, deps & exports | A `knip.json` + the `knip` script, joined into `verify` |
 | **husky** — git hooks + commit verification | Git hooks + the `verify` / `verify:commit` scripts |
 | **trivy** — vulnerability scanning (CI) | A `.github/workflows/security.yml` Trivy scan (PR + weekly) |
@@ -66,10 +66,8 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 Selected integrations then prompt you, one after another:
 
 - **archgate** — which editor integration to configure: **Claude Code** (default), Cursor, VS Code, GitHub Copilot, or opencode. Passed straight to `archgate init --editor`, so it never prompts again.
-- **eslint** — a pre-checked multiselect of five clean-code rules — `complexity`, `max-lines-per-function`, `max-params`, `max-depth`, `max-lines`. <kbd>Enter</kbd> accepts all; deselect any you don't want. The recommended base (`@eslint/js` + `typescript-eslint` recommended + stylistic) is always on.
-- **prettier** — enable import sorting (on by default). If on, pick **exactly one** plugin (they cannot coexist):
-  - `organize-imports` (default) — sorts, merges, and **removes unused imports** (⚠️ destructive).
-  - `@ianvs/sort-imports` — grouped and configurable, non-destructive.
+- **oxlint** — a pre-checked multiselect of five clean-code rules — `complexity`, `max-lines-per-function`, `max-params`, `max-depth`, `max-lines`. <kbd>Enter</kbd> accepts all; deselect any you don't want. Type-aware rules run through `oxlint --type-aware` (once, in `verify`); lint-staged runs oxlint without them.
+- **oxfmt** — no sub-options. Import sorting is always on.
 - **husky** — which hooks to install: **pre-commit** and **pre-push** are on by default; **commit-msg** (a minimal Conventional Commits header check) is off by default.
 
 ### 4. Review the plan and confirm
@@ -95,8 +93,7 @@ npx @hancrafted/typescript-ai-harness --yes
 
 `--yes` skips every prompt — the integrations multiselect and each integration's
 sub-options — and applies the full harness with defaults: all five integrations,
-archgate editor `claude`, all five eslint clean-code rules, prettier's
-`organize-imports`, husky's `pre-commit` + `pre-push` hooks. It still prints the plan
+archgate editor `claude`, all five oxlint clean-code rules, husky's `pre-commit` + `pre-push` hooks. It still prints the plan
 summary before applying, but never blocks for input. Combine with `--dry-run` to
 preview the default plan non-interactively without applying it.
 
@@ -115,9 +112,9 @@ Running the tool again performs an **update from this repo as the single source 
 
 | Path | On re-run |
 | --- | --- |
-| `eslint.config.mjs`, `.prettierrc.json`, `vitest.config.ts`, `.lintstagedrc.json`, `.husky/*` | **Overwritten** with the canonical version |
+| `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `knip.json`, `.lintstagedrc.json`, `.husky/*` | **Overwritten** with the canonical version |
 | `package.json` | **Surgically merged** — only the tool's scripts; everything else preserved |
-| `.gitignore`, `.prettierignore` | **Appended** (missing entries only); never overwritten |
+| `.gitignore` | **Appended** (missing entries only); never overwritten |
 | `tsconfig.json` | Written **only if absent**; never overwritten |
 | `.archgate/*` | **Overwritten** with the Core governance bundle (see below); `.archgate/config.json` written **only if absent** |
 
@@ -130,8 +127,9 @@ are composed from exactly those integrations:
 | --- | --- | --- |
 | `test` | vitest | `vitest run` |
 | `test:watch` | vitest | `vitest watch` |
-| `format` | prettier | `prettier --write .` |
-| `format:check` | prettier | `prettier --check .` |
+| `lint` | oxlint | `oxlint --type-aware .` |
+| `format` | oxfmt | `oxfmt .` |
+| `format:check` | oxfmt | `oxfmt --check .` |
 | `knip` | knip | `knip` |
 | `verify` | husky | full-repo checks, no mutation (see below) |
 | `verify:commit` | husky | staged autofix + full-repo correctness (see below) |
@@ -143,7 +141,7 @@ Clean git history is treated as project memory, so **every commit must be provab
 enforced deterministically in the hook, not by soft instruction:
 
 - **`verify`** (run on **pre-push**, and while you work) — full-repo checks, no mutation:
-  `archgate check && eslint . && prettier --check . && tsc --noEmit && vitest run && knip`
+  `archgate check && oxlint --type-aware . && oxfmt --check . && tsc --noEmit && vitest run && knip`
   *(only the steps for your selected integrations; `tsc --noEmit` always runs).*
 - **`verify:commit`** (run on **pre-commit**) — autofix only the **staged** files via
   lint-staged, then run **full-repo** correctness:

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { detect as realDetect } from './detect';
-import type { Detector } from './facts';
+import type { Detector, Facts } from './facts';
 import { run as realRun, type RunOpts } from './run';
 import type { Answers, Exec } from './types';
 
@@ -62,9 +62,9 @@ const npmInstall = (): { command: string; args: string[] } | undefined =>
   calls.find((c) => c.command === 'npm' && c.args[0] === 'install');
 
 const FULL: Answers = {
-  integrations: ['archgate', 'eslint', 'prettier', 'vitest', 'knip', 'husky', 'trivy'],
-  eslint: { rules: ['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines'] },
-  prettier: { importSort: 'organize-imports' },
+  integrations: ['archgate', 'oxlint', 'oxfmt', 'vitest', 'knip', 'husky', 'trivy'],
+  oxlint: { rules: ['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines'] },
+  oxfmt: {},
   vitest: {},
   husky: { hooks: ['pre-commit', 'pre-push'] },
   knip: {},
@@ -75,22 +75,19 @@ describe('run — materialized files', () => {
   it('writes each tool-owned config with the chosen sub-options injected', async () => {
     await run(FULL, { cwd, exec });
 
-    const eslintConfig = read('eslint.config.mjs');
-    expect(eslintConfig).toContain("import tseslint from 'typescript-eslint'");
-    expect(eslintConfig).toContain('complexity');
-    expect(eslintConfig).toContain('max-lines-per-function');
+    const oxlintConfig = JSON.parse(read('.oxlintrc.json'));
+    expect(oxlintConfig.rules.complexity).toEqual(['error', { max: 7 }]);
+    expect(oxlintConfig.rules['max-lines-per-function']).toEqual(['error', { max: 30 }]);
 
-    const prettierConfig = JSON.parse(read('.prettierrc.json'));
-    expect(prettierConfig.printWidth).toBe(120);
-    expect(prettierConfig.plugins).toEqual(['prettier-plugin-organize-imports']);
+    const oxfmtConfig = JSON.parse(read('.oxfmtrc.json'));
+    expect(oxfmtConfig.printWidth).toBe(120);
+    expect(oxfmtConfig.sortImports).toBeDefined();
 
-    expect(JSON.parse(read('.lintstagedrc.json'))['*.ts']).toEqual(['eslint --fix', 'prettier --write']);
     expect(read('vitest.config.ts')).toContain("provider: 'v8'");
     expect(read('.husky/pre-commit')).toContain('verify:commit');
     expect(read('.husky/pre-push')).toContain('npm run verify');
     expect(has('.husky/commit-msg')).toBe(false); // deselected by default
     expect(has('tsconfig.json')).toBe(true);
-    expect(read('.prettierignore')).toContain('coverage');
     expect(read('.gitignore')).toContain('node_modules/');
     expect(read('.gitignore')).toContain('.env');
     expect(read('.gitignore')).toContain('coverage/');
@@ -125,7 +122,7 @@ describe('run — package.json surgical merge', () => {
     expect(pkg.scripts.verify).toBeDefined();
     expect(pkg.scripts['verify:commit']).toBeDefined();
     expect(pkg.scripts.prepare).toBe('husky');
-    expect(pkg.scripts.format).toBe('prettier --write .');
+    expect(pkg.scripts.format).toBe('oxfmt .');
     expect(pkg.scripts.test).toBe('vitest run');
   });
 
@@ -141,35 +138,34 @@ describe('run — cross-Integration composition', () => {
   it('verify / verify:commit contain only the selected Integrations', async () => {
     await run(
       {
-        integrations: ['eslint', 'vitest', 'husky'],
-        eslint: { rules: ['complexity'] },
+        integrations: ['oxlint', 'vitest', 'husky'],
+        oxlint: { rules: ['complexity'] },
         vitest: {},
         husky: { hooks: ['pre-commit', 'pre-push'] },
       },
       { cwd, exec },
     );
     const pkg = readPkg();
-    expect(pkg.scripts.verify).toBe('eslint . && tsc --noEmit && vitest run');
+    expect(pkg.scripts.verify).toBe('oxlint --type-aware . && tsc --noEmit && vitest run');
     expect(pkg.scripts['verify:commit']).toBe('lint-staged && tsc --noEmit && vitest run');
   });
 
-  it('appends eslint-config-prettier only when both eslint and prettier are selected', async () => {
-    await run({ integrations: ['eslint'], eslint: { rules: ['complexity'] } }, { cwd, exec });
-    expect(read('eslint.config.mjs')).not.toContain('eslint-config-prettier');
-    expect(npmInstall()?.args).not.toContain('eslint-config-prettier');
+  it('lint-staged runs oxfmt and non-type-aware oxlint only; verify runs oxlint type-aware once', async () => {
+    await run(FULL, { cwd, exec });
+    const staged = JSON.stringify(JSON.parse(read('.lintstagedrc.json')));
+    expect(staged).toContain('oxlint --fix');
+    expect(staged).toContain('oxfmt --write');
+    expect(staged).not.toContain('--type-aware');
+    expect(readPkg().scripts.verify).toContain('oxlint --type-aware .');
+    expect(readPkg().scripts['verify:commit']).not.toContain('oxlint');
   });
 
-  it('adds eslint-config-prettier when both are present', async () => {
-    await run(
-      { integrations: ['eslint', 'prettier'], eslint: { rules: ['complexity'] }, prettier: { importSort: 'off' } },
-      { cwd, exec },
-    );
-    const config = read('eslint.config.mjs');
-    expect(config).toContain('eslintConfigPrettier');
-    expect(npmInstall()?.args).toContain('eslint-config-prettier');
-    // Imports must be in organize-imports order so a fresh target passes
-    // prettier --check before its first format: @eslint/js < eslint-config-prettier < typescript-eslint.
-    expect(config.indexOf("'eslint-config-prettier'")).toBeLessThan(config.indexOf("'typescript-eslint'"));
+  it('excludes the tool-owned archgate code from oxfmt only when archgate is selected', async () => {
+    await run(FULL, { cwd, exec });
+    expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain('.archgate/**/*.ts');
+    rmSync(join(cwd, '.oxfmtrc.json'));
+    await run({ integrations: ['oxfmt'], oxfmt: {} }, { cwd, exec });
+    expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).not.toContain('.archgate/**/*.ts');
   });
 });
 
@@ -210,16 +206,74 @@ describe('run — trivy integration', () => {
   });
 });
 
-describe('run — eslint rule injection', () => {
+describe('run — oxlint rule injection', () => {
   it('injects only the selected clean-code rules', async () => {
-    await run({ integrations: ['eslint'], eslint: { rules: ['complexity', 'max-depth'] } }, { cwd, exec });
-    const config = read('eslint.config.mjs');
-    // Assert the base tier (rules mapped to a value), not the test tier (which
-    // always turns max-lines-per-function / max-lines 'off').
-    expect(config).toContain("complexity: ['error', 7]");
-    expect(config).toContain("'max-depth': ['error', 3]");
-    expect(config).not.toContain('max-params');
-    expect(config).not.toContain("'max-lines-per-function': ['error'");
+    await run({ integrations: ['oxlint'], oxlint: { rules: ['complexity', 'max-depth'] } }, { cwd, exec });
+    const { rules } = JSON.parse(read('.oxlintrc.json'));
+    expect(rules.complexity).toEqual(['error', { max: 7 }]);
+    expect(rules['max-depth']).toEqual(['error', { max: 3 }]);
+    expect(rules['max-params']).toBeUndefined();
+    expect(rules['max-lines-per-function']).toBeUndefined();
+  });
+
+  it('offers all five clean-code rules by default and installs the type-aware backend', async () => {
+    await run({ integrations: ['oxlint'] }, { cwd, exec });
+    const { rules } = JSON.parse(read('.oxlintrc.json'));
+    for (const rule of ['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines']) {
+      expect(rules[rule]).toBeDefined();
+    }
+    expect(npmInstall()?.args).toEqual(expect.arrayContaining(['oxlint', 'oxlint-tsgolint']));
+    expect(readPkg().scripts.lint).toBe('oxlint --type-aware .');
+  });
+});
+
+describe('run — removed integrations', () => {
+  it('leaves no ESLint or Prettier file, dependency or script behind', async () => {
+    await run(FULL, { cwd, exec, yes: true });
+    for (const file of ['eslint.config.mjs', '.prettierrc.json', '.prettierignore']) expect(has(file)).toBe(false);
+    const everything = JSON.stringify([npmInstall()?.args, readPkg().scripts]);
+    expect(everything).not.toMatch(/eslint|prettier/);
+  });
+});
+
+describe('run — every tool config excludes agent and worktree folders', () => {
+  it.each(['.agents/**', '.claude/**', '.worktrees/**'])('excludes %s', async (glob) => {
+    await run(FULL, { cwd, exec, yes: true });
+    expect(JSON.parse(read('.oxlintrc.json')).ignorePatterns).toContain(glob);
+    expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain(glob);
+    expect(JSON.parse(read('knip.json')).ignore).toContain(glob);
+    expect(read('vitest.config.ts')).toContain(`'${glob}'`);
+  });
+
+  it('tells knip to ignore dependencies only skills use', async () => {
+    await run(FULL, { cwd, exec, yes: true });
+    expect(JSON.parse(read('knip.json')).ignoreDependencies).toContain('yaml');
+  });
+});
+
+describe('run — TypeScript policy', () => {
+  const typescriptSpec = (): string | undefined => npmInstall()?.args.find((a) => a.startsWith('typescript'));
+  const facts =
+    (over: Partial<Facts>): Detector =>
+    async (dir) => ({ ...(await greenfield(dir)), ...over });
+  const noticeLogs: string[] = [];
+  const log = (message: string): number => noticeLogs.push(message);
+
+  it('installs TypeScript 7 in a project without an API-dependent tool', async () => {
+    await run({ integrations: ['vitest'] }, { cwd, exec });
+    expect(typescriptSpec()).toBe('typescript@7');
+  });
+
+  it('installs TypeScript 6 and prints a notice for an API-dependent tool', async () => {
+    noticeLogs.length = 0;
+    await run({ integrations: [] }, { cwd, exec, log, detect: facts({ apiDependentTools: ['ts-jest'] }) });
+    expect(typescriptSpec()).toBe('typescript@6');
+    expect(noticeLogs.find((m) => m.startsWith('notice'))).toMatch(/ts-jest/);
+  });
+
+  it('never downgrades an installed newer TypeScript', async () => {
+    await run({ integrations: [] }, { cwd, exec, detect: facts({ apiDependentTools: ['next'], typescriptMajor: 7 }) });
+    expect(typescriptSpec()).toBeUndefined();
   });
 });
 
@@ -229,7 +283,7 @@ describe('run — external commands', () => {
 
     const install = npmInstall();
     expect(install?.args).toEqual(expect.arrayContaining(['install', '--save-dev']));
-    for (const dep of ['typescript', 'eslint', 'prettier', 'vitest', 'husky', 'lint-staged']) {
+    for (const dep of ['typescript@7', 'oxlint', 'oxfmt', 'vitest', 'husky', 'lint-staged']) {
       expect(install?.args).toContain(dep);
     }
     // archgate is version-pinned, not installed bare/latest (US-14/15).
@@ -319,9 +373,9 @@ describe.each([
     // rules.d.ts is now a committed, seeded supporting file (ADR-0005 v5), so the
     // integration no longer appends a .gitignore entry for it...
     expect(read('.gitignore')).not.toContain('.archgate/rules.d.ts');
-    // ...instead it appends the file to .prettierignore, since the @generated copy
-    // does not conform to the seeded prettier style and must not be reformatted.
-    expect(read('.prettierignore')).toContain('.archgate/rules.d.ts');
+    // ...instead oxfmt excludes it, since the @generated copy does not conform
+    // to the seeded format and must not be reformatted.
+    expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain('.archgate/**/*.ts');
   });
 
   it('writes no .typescript-ai-harness.json — the config it configured no longer ships', async () => {
@@ -358,7 +412,7 @@ describe('run — dry run', () => {
     // action survived and only the disk write were suppressed.
     expect(actions.some((a) => a.kind === 'writeFile' && a.path === '.typescript-ai-harness.json')).toBe(false);
     expect(has('package.json')).toBe(false);
-    expect(has('eslint.config.mjs')).toBe(false);
+    expect(has('.oxlintrc.json')).toBe(false);
     expect(has('.archgate/config.json')).toBe(false);
     expect(has('.claude/settings.local.json')).toBe(false); // … and nothing is written to disk
     expect(calls).toHaveLength(0);
@@ -369,21 +423,11 @@ describe('run — idempotency', () => {
   it('a second run overwrites tool-owned files but leaves package.json unchanged', async () => {
     await run(FULL, { cwd, exec });
     const firstPkg = read('package.json');
-    const firstEslint = read('eslint.config.mjs');
+    const firstOxlint = read('.oxlintrc.json');
 
     await run(FULL, { cwd, exec });
     expect(read('package.json')).toBe(firstPkg);
-    expect(read('eslint.config.mjs')).toBe(firstEslint);
-  });
-
-  it('preserves a user-added .prettierignore entry across re-runs (append-only)', async () => {
-    writeFileSync(join(cwd, '.prettierignore'), 'my-secret/\n');
-    await run(FULL, { cwd, exec });
-    await run(FULL, { cwd, exec });
-    const ignore = read('.prettierignore');
-    expect(ignore).toContain('my-secret/'); // user entry never clobbered
-    expect(ignore).toContain('coverage'); // tool entry appended once
-    expect(ignore.match(/coverage/g)).toHaveLength(1); // not duplicated on re-run
+    expect(read('.oxlintrc.json')).toBe(firstOxlint);
   });
 
   it('preserves user-modified archgate seed files across re-runs (headless, seed-once)', async () => {
