@@ -1,4 +1,5 @@
-import type { IntegrationId } from '../../types';
+import { formatJson } from '../../json-format';
+import type { IntegrationId, JsonObject } from '../../types';
 import { HARNESS_IGNORES } from '../oxlint/template';
 
 const SKILL_ONLY_DEPENDENCIES = ['yaml'];
@@ -11,8 +12,6 @@ function toolsRunByScriptsOfOthers(selected: IntegrationId[]): string[] {
   ];
 }
 
-const quoted = (values: string[]): string => `[${values.map((value) => `"${value}"`).join(', ')}]`;
-
 export function knipConfig(selected: IntegrationId[]): string {
   const withArchgate = selected.includes('archgate');
   const project = ['src/**/*.ts', '*.ts'];
@@ -23,12 +22,13 @@ export function knipConfig(selected: IntegrationId[]): string {
     ...(selected.includes('vitest') ? ['vitest.slow.config.ts', 'vitest.build.config.ts'] : []),
     ...(selected.includes('vitest') && selected.includes('mutation') ? ['vitest.mutation.config.ts'] : []),
   ];
-  const lines = ['"$schema": "https://unpkg.com/knip@6/schema.json"'];
-  if (entry.length > 0) lines.push(`"entry": ${quoted(entry)}`);
-  lines.push(`"project": ${quoted(project)}`);
-  lines.push(`"ignore": ${quoted(HARNESS_IGNORES)}`);
-  lines.push(`"ignoreDependencies": ${quoted([...SKILL_ONLY_DEPENDENCIES, ...toolsRunByScriptsOfOthers(selected)])}`);
-  lines.push('"ignoreExportsUsedInFile": true');
-
-  return `{\n${lines.map((line) => `  ${line}`).join(',\n')}\n}\n`;
+  const config: JsonObject = {
+    $schema: 'https://unpkg.com/knip@6/schema.json',
+    ...(entry.length > 0 ? { entry } : {}),
+    project,
+    ignore: HARNESS_IGNORES,
+    ignoreDependencies: [...SKILL_ONLY_DEPENDENCIES, ...toolsRunByScriptsOfOthers(selected)],
+    ignoreExportsUsedInFile: true,
+  };
+  return formatJson(config);
 }
