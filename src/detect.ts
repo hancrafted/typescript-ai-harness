@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Detector, Facts, Finding, Host, PackageManager } from './facts';
+import type { Detector, Facts, Finding, Host, PackageManager, ZoneGlobs } from './facts';
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['pnpm-lock.yaml', 'pnpm'],
@@ -89,6 +89,12 @@ function apiDependentTools(cwd: string, deps: DepMap): string[] {
   return found.sort();
 }
 
+/** The project's own `zoneGlobs` (HDEP-003 §2); absent or malformed means the defaults apply. */
+function zoneGlobs(cwd: string): ZoneGlobs | undefined {
+  const value = readJson(join(cwd, 'harness.config.json')).zoneGlobs;
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as ZoneGlobs) : undefined;
+}
+
 function existingHarness(cwd: string, deps: DepMap): Finding[] {
   const found: Finding[] = [];
   if (existsSync(join(cwd, '.archgate'))) found.push({ where: '.archgate/', what: 'archgate harness' });
@@ -109,6 +115,7 @@ export const detect: Detector = async (cwd) => {
     host: hostOf(git(cwd, ['remote', 'get-url', 'origin'])),
     apiDependentTools: apiDependentTools(cwd, deps),
     typescriptMajor: typescriptMajor(cwd, deps),
+    zoneGlobs: zoneGlobs(cwd),
     existing: existingHarness(cwd, deps),
   };
   return facts;

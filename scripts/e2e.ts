@@ -48,7 +48,7 @@ function assertToolchain(cwd: string): void {
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
     devDependencies: Record<string, string>;
   };
-  for (const name of ['archgate', 'typescript', 'oxlint', 'oxlint-tsgolint', 'oxfmt', 'vitest', 'knip']) {
+  for (const name of ['archgate', 'typescript', 'oxlint', 'oxlint-tsgolint', 'oxfmt', 'vitest', 'knip', 'fallow']) {
     const range = pkg.devDependencies[name];
     if (!range?.startsWith('~'))
       throw new Error(`${name} was saved as "${range}", expected a ~ range (.npmrc save-prefix)`);

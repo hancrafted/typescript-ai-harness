@@ -12,7 +12,16 @@ import type { Label } from './labels';
 import type { RetirePolicy } from './manifest';
 
 export type IntegrationId =
-  'archgate' | 'oxlint' | 'oxfmt' | 'vitest' | 'husky' | 'knip' | 'markdown-harness' | 'agent-docs' | 'trivy';
+  | 'archgate'
+  | 'oxlint'
+  | 'oxfmt'
+  | 'vitest'
+  | 'husky'
+  | 'knip'
+  | 'fallow'
+  | 'markdown-harness'
+  | 'agent-docs'
+  | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
 export type Exec = (command: string, args: string[], opts: { cwd: string }) => Promise<void>;
@@ -75,6 +84,8 @@ export interface Ctx {
   selected: IntegrationId[];
   /** The whole resolved selection, for an Integration that reads another Integration's sub-choice (agent-docs reads the archgate packs). */
   answers: Answers;
+  /** Optional archgate ADR packs chosen (for example `hmod`); other Integrations adapt to them. */
+  packs: string[];
   /** The `--yes` flag: headless, non-interactive. Still threaded through the plan (ADR-0005 v4), though archgate no longer branches on it — both modes direct-write the same Actions; `cli` uses it only to skip the interactive confirm. */
   yes: boolean;
 }
@@ -103,6 +114,9 @@ export interface HuskyChoice {
 /** knip has no sub-options in the MVP. */
 export type KnipChoice = Record<string, never>;
 
+/** fallow has no sub-options: zones come from `zoneGlobs` in `harness.config.json`. */
+export type FallowChoice = Record<string, never>;
+
 /** markdown-harness has no sub-options: the root config is fixed (#98). */
 export type MarkdownHarnessChoice = Record<string, never>;
 
@@ -119,6 +133,7 @@ export type SubChoice =
   | VitestChoice
   | HuskyChoice
   | KnipChoice
+  | FallowChoice
   | MarkdownHarnessChoice
   | AgentDocsChoice
   | TrivyChoice
@@ -136,6 +151,7 @@ export interface Answers {
   vitest?: VitestChoice;
   husky?: HuskyChoice;
   knip?: KnipChoice;
+  fallow?: FallowChoice;
   'markdown-harness'?: MarkdownHarnessChoice;
   'agent-docs'?: AgentDocsChoice;
   trivy?: TrivyChoice;

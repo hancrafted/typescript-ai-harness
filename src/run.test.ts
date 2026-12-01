@@ -63,12 +63,13 @@ const npmInstall = (): { command: string; args: string[] } | undefined =>
   calls.find((c) => c.command === 'npm' && c.args[0] === 'install');
 
 const FULL: Answers = {
-  integrations: ['archgate', 'oxlint', 'oxfmt', 'vitest', 'knip', 'husky', 'trivy'],
+  integrations: ['archgate', 'oxlint', 'oxfmt', 'vitest', 'knip', 'fallow', 'husky', 'trivy'],
   oxlint: { rules: ['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines'] },
   oxfmt: {},
   vitest: {},
   husky: { hooks: ['pre-commit', 'pre-push'] },
   knip: {},
+  fallow: {},
   trivy: {},
 };
 
@@ -191,6 +192,39 @@ describe('run — knip integration', () => {
     const config = JSON.parse(read('knip.json'));
     expect(config.entry).toBeUndefined();
     expect(config.project).toEqual(['src/**/*.ts', '*.ts']);
+  });
+});
+
+describe('run — fallow integration', () => {
+  it('installs fallow, writes its config, ignores its cache, and joins the verify chain', async () => {
+    await run(FULL, { cwd, exec });
+    expect(npmInstall()?.args).toContain('fallow@3.51.0');
+    expect(readPkg().scripts.boundaries).toBe('fallow dead-code');
+    expect(readPkg().scripts.verify).toContain('&& npm run boundaries');
+    expect(readPkg().scripts['verify:commit']).not.toContain('boundaries');
+    expect(read('.gitignore')).toContain('.fallow/');
+    const config = JSON.parse(read('.fallowrc.json'));
+    expect(config.boundaries.coverage.requireAllFiles).toBe(true);
+    expect(config.rules['boundary-violation']).toBe('error');
+    expect(has('harness-hmod.rulepack.json')).toBe(false);
+  });
+
+  it('adds the HMOD rule pack and the classifier pass when the hmod pack is selected', async () => {
+    await run({ ...FULL, archgate: { packs: ['hmod'] } }, { cwd, exec });
+    expect(readPkg().scripts.boundaries).toBe(
+      'fallow dead-code && fallow dead-code --config .fallowrc.classifiers.json',
+    );
+    expect(JSON.parse(read('.fallowrc.json')).rulePacks).toEqual(['./harness-hmod.rulepack.json']);
+    expect(has('.fallowrc.classifiers.json')).toBe(true);
+  });
+
+  it('builds the zones from the zoneGlobs the Target already holds', async () => {
+    const zoneGlobs = { shared: { globs: ['src/shared/**'] }, app: { globs: ['src/app/**'], allow: ['shared'] } };
+    await run(FULL, { cwd, exec, detect: async (dir) => ({ ...(await greenfield(dir)), zoneGlobs }) });
+    const { zones, rules } = JSON.parse(read('.fallowrc.json')).boundaries;
+    expect(zones.map((zone: { name: string }) => zone.name)).toEqual(['tests', 'shared', 'app']);
+    expect(rules).toContainEqual(expect.objectContaining({ from: 'shared', allow: ['shared'] }));
+    expect(rules).toContainEqual(expect.objectContaining({ from: 'app', allow: ['app', 'shared'] }));
   });
 });
 
