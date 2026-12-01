@@ -8,6 +8,7 @@ import type { HuskyHook, IntegrationId } from '../../types';
 export function verifyScript(selected: IntegrationId[]): string {
   const parts: string[] = [];
   if (selected.includes('archgate')) parts.push('archgate check');
+  if (selected.includes('markdown-harness')) parts.push('npm run check:docs');
   if (selected.includes('oxlint')) parts.push('oxlint --type-aware .');
   if (selected.includes('oxfmt')) parts.push('oxfmt --check .');
   parts.push('tsc --noEmit');
@@ -24,6 +25,7 @@ export function verifyScript(selected: IntegrationId[]): string {
 export function verifyCommitScript(selected: IntegrationId[]): string {
   const parts: string[] = ['lint-staged'];
   if (selected.includes('archgate')) parts.push('archgate check');
+  if (selected.includes('markdown-harness')) parts.push('npm run check:docs');
   parts.push('tsc --noEmit');
   if (selected.includes('vitest')) parts.push('vitest run');
   return parts.join(' && ');

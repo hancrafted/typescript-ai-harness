@@ -2,6 +2,7 @@ import type { Integration } from '../types';
 import { archgate } from './archgate';
 import { husky } from './husky';
 import { knip } from './knip';
+import { markdownHarness } from './markdown-harness';
 import { oxfmt } from './oxfmt';
 import { oxlint } from './oxlint';
 import { trivy } from './trivy';
@@ -13,7 +14,8 @@ import { vitest } from './vitest';
  * down the governance bundle before husky's `npx husky` run-command (the only
  * shell-out left after ADR-0005 v4 retired `archgate init`). knip and trivy add
  * no run-command, so their position is free; knip sits with the code-quality
- * checks and trivy (CI-only) trails at the end. Adding an Integration = new
+ * checks, markdown-harness adds a
+ * script only, and trivy (CI-only) trails at the end. Adding an Integration = new
  * folder + one line here.
  */
-export const registry: Integration[] = [archgate, oxlint, oxfmt, vitest, knip, husky, trivy];
+export const registry: Integration[] = [archgate, oxlint, oxfmt, vitest, knip, markdownHarness, husky, trivy];
