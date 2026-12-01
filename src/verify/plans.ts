@@ -57,6 +57,15 @@ const VERIFY_PHASES = (): Step[][] => [
   [LINT, TYPECHECK, vitest('fast', []), KNIP, BOUNDARIES],
 ];
 
+/** The checks that read no test: what the CI `static` job runs. */
+const STATIC_PHASES = (): Step[][] => VERIFY_PHASES().map((phase) => phase.filter((step) => step.test === undefined));
+
+/**
+ * The nightly proofs, run together: the whole slow lane (not only the changes since the merge-base)
+ * and the fast suite for its time budget. A Target with no slow test still passes.
+ */
+const NIGHTLY_PHASES = (): Step[][] => [[vitest('slow', [...SLOW_CONFIG, '--passWithNoTests']), vitest('fast', [])]];
+
 function pushToBase(config: VerifyConfig, pushedRefs: readonly string[]): boolean {
   return pushedRefs.includes(`refs/heads/${config.baseBranch}`);
 }
@@ -97,7 +106,18 @@ function pushPhases(config: VerifyConfig, changes: Changes): { phases: Step[][];
   return { phases, notes: [...noBase, decision.note] };
 }
 
+type CiPlanName = 'static' | 'unit' | 'nightly';
+
+const isCiPlan = (name: PlanName): name is CiPlanName => name === 'static' || name === 'unit' || name === 'nightly';
+
+/** The plans the CI workflows call by name. A CI checkout is fresh, so none runs the preflight. */
+function ciPlan(name: CiPlanName): Plan {
+  const phases = { static: STATIC_PHASES, unit: () => [[vitest('fast', [])]], nightly: NIGHTLY_PHASES }[name];
+  return { label: `verify:${name}`, preflight: false, phases: phases() };
+}
+
 function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { plan: Plan; notes: string[] } {
+  if (isCiPlan(name)) return { plan: ciPlan(name), notes: [] };
   switch (name) {
     case 'quick':
       return {

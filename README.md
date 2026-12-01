@@ -63,6 +63,7 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 | **verify** — local CI plans with a test lock | The `verify*` scripts and the harness package as a devDependency; `vitest.slow.config.ts` |
 | **husky** — git hooks + commit verification | Git hooks that call the `verify` plans |
 | **skills** — curated agent skills, drive set up | A commit-pinned `skills-lock.json` restored into `.agents/skills` (`commit`, `to-review`, `cleanup`, `drive`, `learnings`, `markdown-harness` and the stable Matt Pocock set; the Matt Pocock plugin is not enabled), `yaml` as a dev dependency, `.worktrees/` and `.scratch/` in `.gitignore`, `docs/drive/*` from `drive setup`, and `.husky/commit-msg` from the `commit` skill's `setup-husky`. Needs network access and `sh` (Git Bash on Windows). |
+| **github-ci** — CI and nightly workflows (GitHub Actions) | `.github/workflows/ci.yml` (jobs `static`, `unit`, `build`, `gate`; push to the detected default branch and every PR; older runs of a branch cancel, a run of the default branch never does; `node_modules` and the archgate binary cached; the build job runs only when `package.json` has a `build` script) and `nightly.yml` (the whole slow lane and the test budget; files a `needs-triage` issue when it fails). The workflows call the `verify static`, `verify unit` and `verify nightly` plans, so the harness package is a devDependency. Every step is one command or a Node script, never POSIX shell. Rewritten on every run. |
 | **trivy** — vulnerability scanning (CI) | A `.github/workflows/security.yml` Trivy scan (PR + weekly) |
 
 ### 3. Answer each integration's sub-options
@@ -144,7 +145,7 @@ Only the scripts for the integrations you selected are added. The `verify*` scri
 
 ### The `verify` subcommand (local CI for several agents)
 
-`typescript-ai-harness verify <quick|commit|verify|push> [--dry-run]` runs a plan of checks. A step
+`typescript-ai-harness verify <quick|commit|verify|push|static|unit|nightly> [--dry-run]` runs a plan of checks. A step
 whose script or tool the project lacks is skipped and named, never failed. Pre-commit runs `commit`,
 pre-push runs `push`.
 
@@ -154,6 +155,9 @@ pre-push runs `push`.
 | `commit` | preflight, lint-staged, archgate, `check:docs`, tsc, tests for changed files |
 | `verify` | preflight, archgate, `check:docs`, format, then oxlint (type-aware), tsc, the whole fast suite, knip, boundaries |
 | `push` | `verify`, then the slow lane (`vitest.slow.config.ts`) for code changed since the merge-base with the default branch, the `test:mutation` script when it exists, and the build script when a push to the default branch or a build input needs it |
+| `static` | the CI `static` job: archgate, `check:docs`, format, then oxlint, tsc, knip, boundaries (no tests, no preflight) |
+| `unit` | the CI `unit` job: the whole fast suite, with the budget |
+| `nightly` | the nightly job: the whole slow lane (none is fine) beside the fast suite for the budget |
 
 - **Lanes.** A docs-only change (Markdown only) runs just the docs lane (archgate, `check:docs`, format) in the commit and push plans.
 - **Test lock.** Test suites hold a lock in the git common directory, so agents in several worktrees queue instead of overloading the machine. A dead holder is detected with a Node process check, and a holder that stops touching its owner file is stale. Works on Windows, Linux and macOS.

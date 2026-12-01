@@ -44,6 +44,29 @@ describe('planFor', () => {
   });
 });
 
+describe('CI plans', () => {
+  it('static is the verify checks without any test, and runs no preflight', () => {
+    const { plan } = planFor('static', config);
+    expect(names(plan)).toEqual([
+      ['archgate', 'docs', 'format'],
+      ['lint', 'typecheck', 'knip', 'boundaries'],
+    ]);
+    expect(plan.preflight).toBe(false);
+  });
+
+  it('unit is the whole fast suite alone', () => {
+    const { plan } = planFor('unit', config);
+    expect(names(plan)).toEqual([['test']]);
+    expect(plan.phases[0]?.[0]?.args).toEqual(['run']);
+  });
+
+  it('nightly runs the whole slow lane, which may be empty, beside the fast suite for the budget', () => {
+    const { plan } = planFor('nightly', config);
+    expect(names(plan)).toEqual([['slow', 'test']]);
+    expect(plan.phases[0]?.[0]?.args).toEqual(['run', '--config', 'vitest.slow.config.ts', '--passWithNoTests']);
+  });
+});
+
 describe('docs-only lanes', () => {
   it('commit runs the docs lane and the staged autofix only', () => {
     const { plan, notes } = planFor('commit', config, { paths: ['README.md', 'docs/a.md'] });
