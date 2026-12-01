@@ -25,27 +25,40 @@ function expand(open: keyof typeof CLOSER, lines: string[], indent: string): str
   return [open, lines.map((line) => `${inner}${line}`).join(',\n'), `${indent}${CLOSER[open]}`].join('\n');
 }
 
-function formatArray(items: JsonValue[], indent: string, headWidth: number): string {
+interface Position {
+  indent: string;
+  headWidth: number;
+  commaWidth: number;
+}
+
+const commaAfter = (index: number, count: number): number => (index < count - 1 ? 1 : 0);
+
+function formatArray(items: JsonValue[], { indent, headWidth, commaWidth }: Position): string {
   const flat = inline(items);
-  if (!mustBreak(items) && indent.length + headWidth + flat.length <= PRINT_WIDTH) return flat;
-  const lines = items.map((item) => format(item, `${indent}  `, 0));
+  if (!mustBreak(items) && indent.length + headWidth + flat.length + commaWidth <= PRINT_WIDTH) return flat;
+  const inner = `${indent}  `;
+  const lines = items.map((item, index) =>
+    format(item, { indent: inner, headWidth: 0, commaWidth: commaAfter(index, items.length) }),
+  );
   return expand('[', lines, indent);
 }
 
 function formatObject(object: JsonObject, indent: string): string {
-  const lines = Object.entries(object).map(([key, item]) => {
+  const entries = Object.entries(object);
+  const lines = entries.map(([key, item], index) => {
     const head = `${JSON.stringify(key)}: `;
-    return `${head}${format(item, `${indent}  `, head.length)}`;
+    const position = { indent: `${indent}  `, headWidth: head.length, commaWidth: commaAfter(index, entries.length) };
+    return `${head}${format(item, position)}`;
   });
   return expand('{', lines, indent);
 }
 
-function format(value: JsonValue, indent: string, headWidth: number): string {
-  if (Array.isArray(value)) return formatArray(value, indent, headWidth);
-  if (isObject(value) && Object.keys(value).length) return formatObject(value, indent);
+function format(value: JsonValue, position: Position): string {
+  if (Array.isArray(value)) return formatArray(value, position);
+  if (isObject(value) && Object.keys(value).length) return formatObject(value, position.indent);
   return inline(value);
 }
 
 export function formatJson(value: JsonValue): string {
-  return `${format(value, '', 0)}\n`;
+  return `${format(value, { indent: '', headWidth: 0, commaWidth: 0 })}\n`;
 }
