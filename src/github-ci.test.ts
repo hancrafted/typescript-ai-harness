@@ -65,6 +65,7 @@ function ciProblems(workflow: Workflow): string[] {
     ['unit runs the unit plan', runs(jobs.unit, 'verify unit')],
     ['build runs only when a build script exists', String(jobs.build?.if).includes('outputs.build')],
     ['build runs the build script', runs(jobs.build, 'npm run build')],
+    ['build runs the build-lane tests', runs(jobs.build, 'verify build')],
     ['gate needs static, unit and build', ['static', 'unit', 'build'].every((id) => jobs.gate?.needs?.includes(id))],
     ['gate runs even after a failed job', jobs.gate?.if === 'always()'],
     ['push and pull request triggers', Boolean(workflow.on.push && 'pull_request' in workflow.on)],
@@ -212,6 +213,11 @@ describe('failure cases', () => {
     it.each([
       ['the build job', (ci: Workflow) => delete ci.jobs.build, 'the four jobs static, unit, build, gate'],
       ['the gate job', (ci: Workflow) => delete ci.jobs.gate, 'the four jobs static, unit, build, gate'],
+      [
+        'the build tests',
+        (ci: Workflow) => (ci.jobs.build.steps = ci.jobs.build.steps.filter((s) => !s.run?.includes('verify build'))),
+        'build runs the build-lane tests',
+      ],
       [
         'the unit plan',
         (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => !s.run?.includes('verify unit'))),

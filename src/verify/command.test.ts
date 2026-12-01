@@ -72,7 +72,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual).toBe(2);
       expect(err.join('\n')).toContain(
-        'usage: typescript-ai-harness verify <quick|commit|verify|push|static|unit|nightly>',
+        'usage: typescript-ai-harness verify <quick|commit|verify|push|static|unit|nightly|build>',
       );
     });
 

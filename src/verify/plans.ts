@@ -46,6 +46,16 @@ const vitest = (suite: 'fast' | 'slow', args: string[]): Step => ({
 
 const SLOW_CONFIG = ['--config', 'vitest.slow.config.ts'];
 
+const BUILD_TESTS: Step = {
+  name: 'build-tests',
+  command: 'vitest',
+  args: ['run', '--config', 'vitest.build.config.ts', '--passWithNoTests'],
+  lane: 'build',
+  requires: { file: 'vitest.build.config.ts' },
+  testLock: true,
+  test: { suite: 'build' },
+};
+
 const MUTATION: Step = { ...npmScript('mutation', 'test:mutation', 'mutation'), showOutput: true };
 
 const VERIFY_PHASES = (): Step[][] => [
@@ -91,18 +101,24 @@ function buildStep(scriptName: string): Step {
 function pushPhases(config: VerifyConfig, changes: Changes): { phases: Step[][]; notes: string[] } {
   const decision = decideBuild(config, changes);
   const phases = [...VERIFY_PHASES(), [slowStep(changes.mergeBase)], [MUTATION]];
-  if (decision.build && config.buildScript !== null) phases.push([buildStep(config.buildScript)]);
+  if (decision.build && config.buildScript !== null) phases.push([buildStep(config.buildScript)], [BUILD_TESTS]);
   const noBase =
     changes.mergeBase === null ? ['no merge-base with the default branch: running the whole slow lane'] : [];
   return { phases, notes: [...noBase, decision.note] };
 }
 
-type CiPlanName = 'static' | 'unit' | 'nightly';
+type CiPlanName = 'static' | 'unit' | 'nightly' | 'build';
 
-const isCiPlan = (name: PlanName): name is CiPlanName => name === 'static' || name === 'unit' || name === 'nightly';
+const isCiPlan = (name: PlanName): name is CiPlanName =>
+  name === 'static' || name === 'unit' || name === 'nightly' || name === 'build';
 
 function ciPlan(name: CiPlanName): Plan {
-  const phases = { static: STATIC_PHASES, unit: () => [[vitest('fast', [])]], nightly: NIGHTLY_PHASES }[name];
+  const phases = {
+    static: STATIC_PHASES,
+    unit: () => [[vitest('fast', [])]],
+    nightly: NIGHTLY_PHASES,
+    build: () => [[BUILD_TESTS]],
+  }[name];
   return { label: `verify:${name}`, preflight: false, phases: phases() };
 }
 

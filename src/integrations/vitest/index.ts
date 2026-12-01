@@ -1,5 +1,5 @@
 import type { Integration } from '../../types';
-import { vitestConfig, vitestSlowConfig } from './template';
+import { vitestBuildConfig, vitestConfig, vitestSlowConfig } from './template';
 
 export const vitest: Integration = {
   id: 'vitest',
@@ -11,6 +11,7 @@ export const vitest: Integration = {
       { kind: 'installDeps', dev: [...this.devDependencies] },
       { kind: 'writeFile', path: 'vitest.config.ts', contents: vitestConfig(), overwrite: true },
       { kind: 'writeFile', path: 'vitest.slow.config.ts', contents: vitestSlowConfig(), overwrite: true },
+      { kind: 'writeFile', path: 'vitest.build.config.ts', contents: vitestBuildConfig(), overwrite: true },
       { kind: 'mergePackageJson', patch: { scripts: { test: 'vitest run', 'test:watch': 'vitest watch' } } },
       { kind: 'appendLines', path: '.gitignore', lines: ['coverage/'] },
     ];

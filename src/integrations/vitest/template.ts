@@ -23,6 +23,19 @@ ${excludeList(HARNESS_IGNORES)}
 `;
 }
 
+export function vitestBuildConfig(): string {
+  return `import { configDefaults, defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['**/*.build.test.ts'],
+${excludeList(HARNESS_IGNORES)}
+    testTimeout: 30_000,
+  },
+});
+`;
+}
+
 export function vitestConfig(): string {
   return `import { configDefaults, defineConfig } from 'vitest/config';
 

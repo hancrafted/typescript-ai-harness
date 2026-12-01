@@ -1,13 +1,22 @@
-export type PlanName = 'quick' | 'commit' | 'verify' | 'push' | 'static' | 'unit' | 'nightly';
+export type PlanName = 'quick' | 'commit' | 'verify' | 'push' | 'static' | 'unit' | 'nightly' | 'build';
 
-export const PLAN_NAMES: readonly PlanName[] = ['quick', 'commit', 'verify', 'push', 'static', 'unit', 'nightly'];
+export const PLAN_NAMES: readonly PlanName[] = [
+  'quick',
+  'commit',
+  'verify',
+  'push',
+  'static',
+  'unit',
+  'nightly',
+  'build',
+];
 
 export type LaneId = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';
 
 export type Requirement = { script: string } | { bin: string } | { file: string };
 
 export interface TestRun {
-  suite: 'fast' | 'slow';
+  suite: 'fast' | 'slow' | 'build';
 }
 
 export interface Step {
