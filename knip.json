@@ -2,5 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [".archgate/adrs/*.rules.ts"],
   "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts", ".archgate/**/*.ts", "*.ts", "*.mjs"],
+  "ignoreDependencies": ["fallow"],
   "ignoreExportsUsedInFile": true
 }

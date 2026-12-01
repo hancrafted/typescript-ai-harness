@@ -66,7 +66,7 @@ function typescriptActions(facts: Facts): Action[] {
 export function buildPlan(answers: Answers, target: Pick<Ctx, 'cwd' | 'facts' | 'yes'>): Action[] {
   const selected = answers.integrations;
   const { facts } = target;
-  const ctx: Ctx = { ...target, selected };
+  const ctx: Ctx = { ...target, selected, packs: answers.archgate?.packs ?? [] };
   const actions: Action[] = [
     // `.npmrc` precedes every install (apply orders blocks before install), so
     // saved ranges use `~` from the first dependency on (HDEP-002).
