@@ -9,7 +9,7 @@
 // The clean report alone cannot tell a live contract from a dead one — a
 // silently disabled contract is *also* clean (issue #71). So after the baseline
 // the smoke seeds a deliberately non-conformant ADR and asserts `archgate check`
-// now FAILS, proving GEN-001 actually governs a foreign Target and did not skip
+// now FAILS, proving HADR-003 actually governs a foreign Target and did not skip
 // it on a false version skew.
 //
 // `exec` runs `git` for real (so the auto-init actually creates the `.git` that
@@ -29,10 +29,10 @@ import type { Exec } from '../src/types';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHGATE = join(REPO, 'node_modules', '.bin', 'archgate');
-const CORE_LINKS = ['gen-001-adr.md'];
+const CORE_LINKS = ['hadr-003-adr-body-shape.md'];
 
 // The negative control's payload. Frontmatter is deliberately CORRECT — the five
-// required keys, in GEN-001's order, and `rules: false` so no sibling .rules.ts is
+// required keys, in HADR-003's order, and `rules: false` so no sibling .rules.ts is
 // owed — because the file has to parse before the contract can reject it. What is
 // wrong is structural: `## References` is missing from the six canonical sections.
 const NEGATIVE_CONTROL_ADR = `---
@@ -47,7 +47,7 @@ rules: false
 
 ## Context
 
-Planted by the apply smoke to prove GEN-001 governs a foreign Target. Deliberately
+Planted by the apply smoke to prove HADR-003 governs a foreign Target. Deliberately
 missing its \`## References\` section.
 
 ## Decision
@@ -119,13 +119,13 @@ function assertArchgateClean(cwd: string): void {
 }
 
 // (d) the negative control. Seeded AFTER the clean baseline, so the smoke is a
-// live test of GEN-001 rather than of an empty rule set — a disabled contract
+// live test of HADR-003 rather than of an empty rule set — a disabled contract
 // (issue #71) would leave the check green here too.
 //
 // Observed on a real apply, which is the only reason this file is trusted to be
 // the right shape: pass:false, errors:1, unparsedAdrs:[], exit 1, with
 // `adr-required-sections` reporting "ADR is missing the mandatory section
-// '## References' (GEN-001 [adr-required-sections])".
+// '## References' (HADR-003 [adr-required-sections])".
 //
 // Parsing cleanly is the whole trick. An ADR malformed in its *frontmatter* fails
 // archgate's schema and drops into the advisory `unparsedAdrs` instead, leaving
@@ -139,14 +139,14 @@ function seedNonConformant(cwd: string): void {
 
 // The load-bearing negative assertion: with a rule-violating ADR present,
 // archgate check MUST now fail (non-zero exit — the same exit-code signal
-// assertArchgateClean reads, not stdout). A clean report here would prove GEN-001
+// assertArchgateClean reads, not stdout). A clean report here would prove HADR-003
 // is silently dead on a foreign Target.
 function assertArchgateFails(cwd: string): void {
   const check = spawnSync(ARCHGATE, ['check'], { cwd, encoding: 'utf8' });
   if (check.status === 0) {
     fail(
       'archgate check passed on a foreign Target carrying an ADR with no `## References` section — ' +
-        "either GEN-001 is silently disabled (issue #71), or the planted ADR failed archgate's " +
+        "either HADR-003 is silently disabled (issue #71), or the planted ADR failed archgate's " +
         'schema and dropped out into the advisory `unparsedAdrs`, which leaves a bare `check` at ' +
         'exit 0. Re-run with `--strict` to tell the two apart.',
     );
@@ -167,7 +167,7 @@ async function main(): Promise<void> {
   }
   console.log(
     '✓ smoke-apply: fresh non-git foreign Target — git inited, ADRs symlinked, archgate check clean, ' +
-      'and GEN-001 rejects an ADR missing a mandatory section (live on a foreign Target).',
+      'and HADR-003 rejects an ADR missing a mandatory section (live on a foreign Target).',
   );
 }
 

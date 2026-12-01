@@ -33,7 +33,7 @@ const noInstallExec: Exec = async (command, args) => {
 };
 
 const { actions } = await run(
-  { integrations: ['archgate'], archgate: {} },
+  { integrations: ['archgate'], archgate: { packs: ['hmod'] } },
   {
     cwd: repoRoot,
     exec: noInstallExec,

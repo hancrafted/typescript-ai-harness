@@ -1,0 +1,1 @@
+../../.archgate/adrs/HMOD-001-source-layout.md

@@ -53,7 +53,7 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 
 | Integration | What it sets up |
 | --- | --- |
-| **archgate** — deterministic ADR governance | Runs `archgate init` to scaffold `.archgate/` governance |
+| **archgate** — deterministic ADR governance | The harness ADR packs in the reserved `H*` domains, with their rules and the bundle manifest, under `.archgate/` |
 | **oxlint** — type-aware linting | `.oxlintrc.json` with the clean-code rules + `oxlint-tsgolint` for type-aware rules |
 | **oxfmt** — formatting with import sorting | `.oxfmtrc.json` (import sorting built in, no plugin) |
 | **vitest** — testing | A minimal Vitest 5 `vitest.config.ts` (v8 coverage available) |
@@ -66,7 +66,7 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 
 Selected integrations then prompt you, one after another:
 
-- **archgate** — which editor integration to configure: **Claude Code** (default), Cursor, VS Code, GitHub Copilot, or opencode. Passed straight to `archgate init --editor`, so it never prompts again.
+- **archgate** — which optional ADR packs to add. The core pack (`HADR`, `HCODE`, `HDEP`, `HTEST`) is always installed; the module-structure pack `HMOD` is off by default.
 - **oxlint** — a pre-checked multiselect of five clean-code rules — `complexity`, `max-lines-per-function`, `max-params`, `max-depth`, `max-lines`. <kbd>Enter</kbd> accepts all; deselect any you don't want. Type-aware rules run through `oxlint --type-aware` (once, in `verify`); lint-staged runs oxlint without them.
 - **oxfmt** — no sub-options. Import sorting is always on.
 - **husky** — which hooks to install: **pre-commit** and **pre-push** are on by default; **commit-msg** (a minimal Conventional Commits header check) is off by default.
@@ -94,7 +94,7 @@ npx @hancrafted/typescript-ai-harness --yes
 
 `--yes` skips every prompt — the integrations multiselect and each integration's
 sub-options — and applies the full harness with defaults: all five integrations,
-archgate editor `claude`, all five oxlint clean-code rules, husky's `pre-commit` + `pre-push` hooks. It still prints the plan
+the core ADR pack only, all five oxlint clean-code rules, husky's `pre-commit` + `pre-push` hooks. It still prints the plan
 summary before applying, but never blocks for input. Combine with `--dry-run` to
 preview the default plan non-interactively without applying it.
 
@@ -117,7 +117,7 @@ Running the tool again performs an **update from this repo as the single source 
 | `package.json` | **Surgically merged** — only the tool's scripts; everything else preserved |
 | `.gitignore` | **Appended** (missing entries only); never overwritten |
 | `tsconfig.json` | Written **only if absent**; never overwritten |
-| `.archgate/*` | **Overwritten** with the Core governance bundle (see below); `.archgate/config.json` written **only if absent** |
+| `.archgate/*` | **Overwritten** with the harness ADR bundle (see below); retired harness ADRs are deleted; `.archgate/config.json` is **merged** (the `H*` domains and the base branch) |
 
 ### Scripts added to `package.json`
 
@@ -164,45 +164,22 @@ repo (so a staged change can never commit a red tree).
   directly through [tsx](https://www.npmjs.com/package/tsx) via the git-spec dev inner
   loop; only the _published_ `bin` points at the bundle.
 - **npm only.** pnpm / yarn / bun detection is not implemented.
-- **Two ADRs are copied** by the archgate integration — the Core governance bundle:
-  `GEN-001` (the ADR Contract) and `GEN-002` (the `.claude/rules` symlink channel), each as
-  `.md` + `.rules.ts` + `.rules.test.ts`, plus the `@generated` `.archgate/rules.d.ts` so your
-  own rule files type-check before the first `archgate check`, and one `.claude/rules/*.md`
-  symlink per ADR that loads it into agent context. Frontmatter governance is **not** shipped —
-  it moves to [markdown-harness](https://github.com/hancrafted/markdown-harness).
+- **Harness ADR packs.** The archgate integration copies the harness ADRs from this repo's
+  core bundle. They live in reserved domains — `HADR-` (ADRs), `HCODE-` (code), `HDEP-`
+  (dependencies), `HTEST-` (tests) and the optional `HMOD-` (module structure) — so they never
+  clash with your own `GEN-`, `ARCH-` or `FE-` ADRs. Each ADR is a `.md`, plus a `.rules.ts` and
+  `.rules.test.ts` when it has rules. `.archgate/harness-bundle.json` (the bundle manifest) lists
+  every harness ADR; a run deletes harness ADRs the manifest no longer lists, and their
+  `.claude/rules` links, and never touches your ADRs. Project values (source globs, exemptions,
+  the JSDoc allowlist, zones) come from `harness.config.json`, which is written once.
 - Deferred: an adaptation skill that fits the generic templates to a project's actual layout,
   and full Keep-a-Changelog commit-body validation.
 
-## Removing withdrawn ADRs
+## Upgrading from 0.1.x
 
-**If you installed this harness at `v0.1.4` or earlier, do this before upgrading.**
-
-That release shipped `GEN-002-harness-config` and `GEN-003-frontmatter`. Both are withdrawn —
-frontmatter governance moves to [markdown-harness](https://github.com/hancrafted/markdown-harness).
-The CLI has no delete action, so it cannot remove them for you: it only ever writes files.
-
-`GEN-002` is the one that breaks things. The number now belongs to a different ADR
-(`GEN-002-adr-symlink-claude-rules`), so upgrading leaves two ADRs claiming id `GEN-002` and
-archgate refuses to load the directory at all:
-
-```
-error: Duplicate ADR ID: GEN-002
-```
-
-`archgate check` then exits non-zero with no output, and your whole gate is dead. Remove the old
-files first:
-
-```bash
-rm -f .archgate/adrs/GEN-002-harness-config.*
-rm -f .archgate/adrs/GEN-003-frontmatter.*
-rm -f .claude/rules/gen-002-harness-config.md .claude/rules/gen-003-frontmatter.md
-rm -f .archgate/harness-config-core.d.ts .archgate/harness-config-extension.d.ts
-rm -f .archgate/harness-config-fixtures.ts .archgate/frontmatter-config.md
-rm -f .typescript-ai-harness.json
-```
-
-Then re-run the harness and `archgate check`. Keep `.typescript-ai-harness.json` only if you
-have your own reader for it; nothing the harness ships reads it any more.
+The 0.1.x ADRs (`GEN-001-adr`, `GEN-002-adr-symlink-claude-rules`) are retired: the bundle
+manifest lists them, so a run deletes them and their `.claude/rules` links. The CLI stops on an
+existing harness, though, so move a 0.1.x project with the harness update skill.
 
 ---
 

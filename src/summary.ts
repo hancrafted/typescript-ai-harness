@@ -30,7 +30,7 @@ function describeWrite(action: Extract<Action, { kind: 'writeFile' }>): string {
 }
 
 function describeBundle(
-  action: Extract<Action, { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' | 'notice' }>,
+  action: Extract<Action, { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' | 'notice' | 'retireAdrs' }>,
 ): string {
   switch (action.kind) {
     case 'copyAsset':
@@ -43,5 +43,7 @@ function describeBundle(
       return `symlink ${action.path} -> ${action.target}`;
     case 'notice':
       return `notice ${action.message}`;
+    case 'retireAdrs':
+      return 'retire harness ADRs the bundle manifest no longer ships';
   }
 }

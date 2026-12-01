@@ -1,0 +1,1 @@
+../../.archgate/adrs/HCODE-005-naming.md

@@ -1,0 +1,1 @@
+../../.archgate/adrs/HMOD-003-types-classifier.md

@@ -7,6 +7,7 @@ import {
   readFileSync,
   readlinkSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -300,98 +301,126 @@ describe('run — external commands', () => {
   });
 });
 
-// ADR-0005 v4: interactive and --yes emit the same Actions, so both are asserted
-// against one identical set of expectations. The bundle is copied from this repo's
-// committed assets/core-bundle asset (resolveBundleRoot always returns the asset,
-// #48) — kept byte-equal to canonical by the freshness guard — so the target ends
-// up with the real GEN-001 trio and its .claude/rules symlink, and each
-// copyAsset.from points into the asset, not the live .archgate/.
+// Interactive and --yes emit the same Actions. The bundle comes from the
+// committed assets/core-bundle asset, so the Target gets the real harness ADRs.
 describe.each([
   { label: 'interactive (no --yes)', yes: false },
   { label: 'headless (--yes)', yes: true },
-])('run — archgate v4 unified direct-write · $label', ({ yes }) => {
-  const CORE = ['GEN-001-adr'];
+])('run — archgate harness ADR bundle · $label', ({ yes }) => {
+  const CORE = ['HADR-001-adr-content', 'HCODE-003-comments', 'HDEP-002-version-ranges', 'HTEST-002-test-shape'];
 
-  it('materialises each core ADR trio + supporting files under .archgate/, never invoking archgate init', async () => {
+  it('installs the core pack, the manifest and rules.d.ts, and no optional pack by default', async () => {
     await run(FULL, { cwd, exec, yes });
 
-    for (const id of CORE) {
-      expect(has(`.archgate/adrs/${id}.md`)).toBe(true);
-      expect(has(`.archgate/adrs/${id}.rules.ts`)).toBe(true);
-      expect(has(`.archgate/adrs/${id}.rules.test.ts`)).toBe(true);
+    for (const stem of CORE) {
+      expect(has(`.archgate/adrs/${stem}.md`)).toBe(true);
+      expect(has(`.archgate/adrs/${stem}.rules.ts`)).toBe(true);
+      expect(has(`.archgate/adrs/${stem}.rules.test.ts`)).toBe(true);
     }
-    expect(has('.archgate/rules.d.ts')).toBe(true); // @generated types, seeded so the Target type-checks its own ADRs
-    // The withdrawal's negative control. GEN-002-harness-config and
-    // GEN-003-frontmatter are deleted, and so are the four supporting files they
-    // needed — but a stale copyAsset or a resurrected asset would put one back
-    // without failing any assertion above, and GEN-002-harness-config in
-    // particular would collide with GEN-002-adr-symlink-claude-rules on its id
-    // and kill archgate outright. So the absences are asserted, not implied.
-    for (const id of ['GEN-002-harness-config', 'GEN-003-frontmatter']) {
-      expect(has(`.archgate/adrs/${id}.md`)).toBe(false);
-      expect(has(`.claude/rules/${id.toLowerCase()}.md`)).toBe(false);
-    }
-    for (const file of [
-      'harness-config-core.d.ts',
-      'harness-config-extension.d.ts',
-      'harness-config-fixtures.ts',
-      'frontmatter-config.md',
-    ]) {
-      expect(has(`.archgate/${file}`)).toBe(false);
-    }
-    // Neither mode invokes `archgate init` or passes `--editor` (editor fixed to
-    // claude). The only bare `init` shell-out is `git init` (archgate needs a
-    // work tree), so match the archgate command specifically, not any `init` arg.
+    expect(has('.archgate/adrs/HDEP-001-dependency-admission-bar.md')).toBe(true);
+    expect(has('.archgate/adrs/HDEP-001-dependency-admission-bar.rules.ts')).toBe(false);
+    expect(has('.archgate/rules.d.ts')).toBe(true);
+    expect(JSON.parse(read('.archgate/harness-bundle.json')).packs.map((p: { id: string }) => p.id)).toEqual([
+      'core',
+      'hmod',
+    ]);
+    expect(readdirSync(join(cwd, '.archgate/adrs')).some((f) => f.startsWith('HMOD-'))).toBe(false);
     expect(calls.some((c) => `${c.command} ${c.args.join(' ')}`.includes('archgate init'))).toBe(false);
-    expect(calls.some((c) => c.args.includes('--editor'))).toBe(false);
   });
 
-  it('links each ADR into .claude/rules/ as a REAL symlink, not a copied body (adr-claude-rules-symlink)', async () => {
+  it('registers the core H* domains and the detected base branch in .archgate/config.json', async () => {
     await run(FULL, { cwd, exec, yes });
 
-    const link = join(cwd, '.claude/rules/gen-001-adr.md');
-    expect(lstatSync(link).isSymbolicLink()).toBe(true); // the only real symlink check left — archgate's reader resolves symlinks, so its rule cannot tell a copy from a pointer
-    expect(readlinkSync(link)).toBe('../../.archgate/adrs/GEN-001-adr.md'); // relative, stored verbatim
-    expect(readFileSync(link, 'utf8')).toBe(read('.archgate/adrs/GEN-001-adr.md')); // resolves through
-    // Lowercased basename, matching how the symlink is created and what archgate's
-    // adr-claude-rules-symlink rule expects — uppercase here only passed on a
-    // case-insensitive macOS FS and broke on case-sensitive Linux CI.
-    for (const id of CORE) expect(has(`.claude/rules/${id.toLowerCase()}.md`)).toBe(true);
+    expect(JSON.parse(read('.archgate/config.json'))).toEqual({
+      domains: { 'harness-adr': 'HADR', 'harness-code': 'HCODE', 'harness-dep': 'HDEP', 'harness-test': 'HTEST' },
+      baseBranch: 'origin/main',
+    });
   });
 
-  it('seeds config.json + Claude settings (write-if-absent), and writes no rules.d.ts ignore', async () => {
+  it('links each ADR with paths: into .claude/rules/ as a REAL relative symlink', async () => {
     await run(FULL, { cwd, exec, yes });
 
-    const config = JSON.parse(read('.archgate/config.json'));
-    expect(config.domains).toEqual({});
-    expect(config.baseBranch).toBe('origin/main');
+    const link = join(cwd, '.claude/rules/hadr-001-adr-content.md');
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(link)).toBe('../../.archgate/adrs/HADR-001-adr-content.md');
+    expect(readFileSync(link, 'utf8')).toBe(read('.archgate/adrs/HADR-001-adr-content.md'));
+    const linked = readdirSync(join(cwd, '.claude/rules')).filter((f) => f.endsWith('.md'));
+    const scoped = readdirSync(join(cwd, '.archgate/adrs')).filter(
+      (f) => f.endsWith('.md') && /^paths: \[/m.test(read(`.archgate/adrs/${f}`)),
+    );
+    expect(linked.sort()).toEqual(scoped.map((f) => f.toLowerCase()).sort());
+  });
 
-    const settings = JSON.parse(read('.claude/settings.local.json'));
-    expect(settings.agent).toBe('archgate:developer');
-    expect(settings.permissions.allow).toContain('Skill(archgate:adr-author)');
+  it('seeds Claude settings write-if-absent, and oxfmt skips the tool-owned rules code', async () => {
+    await run(FULL, { cwd, exec, yes });
 
-    // rules.d.ts is now a committed, seeded supporting file (ADR-0005 v5), so the
-    // integration no longer appends a .gitignore entry for it...
-    expect(read('.gitignore')).not.toContain('.archgate/rules.d.ts');
-    // ...instead oxfmt excludes it, since the @generated copy does not conform
-    // to the seeded format and must not be reformatted.
+    expect(JSON.parse(read('.claude/settings.local.json')).agent).toBe('archgate:developer');
     expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain('.archgate/**/*.ts');
+    expect(has('.archgate/lint')).toBe(false);
+  });
+});
+
+describe('run — archgate optional packs', () => {
+  it('installs the HMOD pack and registers its domain when chosen', async () => {
+    await run({ ...FULL, archgate: { packs: ['hmod'] } }, { cwd, exec, yes: true });
+
+    expect(has('.archgate/adrs/HMOD-004-pure-classifier.rules.ts')).toBe(true);
+    expect(lstatSync(join(cwd, '.claude/rules/hmod-004-pure-classifier.md')).isSymbolicLink()).toBe(true);
+    expect(JSON.parse(read('.archgate/config.json')).domains['harness-module']).toBe('HMOD');
   });
 
-  it('writes no .typescript-ai-harness.json — the config it configured no longer ships', async () => {
-    await run(FULL, { cwd, exec, yes });
-    expect(has('.typescript-ai-harness.json')).toBe(false);
+  it('refuses an unknown pack before writing anything', async () => {
+    await expect(run({ ...FULL, archgate: { packs: ['nope'] } }, { cwd, exec, yes: true })).rejects.toThrow(/nope/);
+    expect(has('.archgate')).toBe(false);
+  });
+});
+
+describe('run — archgate retires dropped harness ADRs', () => {
+  const seed = (relative: string, contents = 'x'): void => {
+    mkdirSync(join(cwd, relative, '..'), { recursive: true });
+    writeFileSync(join(cwd, relative), contents);
+  };
+  const link = (name: string, target: string): void => {
+    mkdirSync(join(cwd, '.claude/rules'), { recursive: true });
+    symlinkSync(`../../.archgate/adrs/${target}`, join(cwd, '.claude/rules', name));
+  };
+
+  it('deletes a harness ADR the manifest no longer lists, with its link, and keeps user ADRs', async () => {
+    seed('.archgate/adrs/HADR-099-dropped.md');
+    seed('.archgate/adrs/HADR-099-dropped.rules.ts');
+    seed('.archgate/adrs/HADR-099-dropped.rules.test.ts');
+    seed('.archgate/adrs/HADR-001-old-slug.md');
+    seed('.archgate/adrs/GEN-001-adr.md');
+    seed('.archgate/adrs/GEN-001-mine.md', 'user ADR');
+    seed('.archgate/adrs/ARCH-002-layers.md', 'user ADR');
+    link('hadr-099-dropped.md', 'HADR-099-dropped.md');
+    link('arch-002-layers.md', 'ARCH-002-layers.md');
+
+    await run(FULL, { cwd, exec, yes: true });
+
+    for (const gone of [
+      'HADR-099-dropped.md',
+      'HADR-099-dropped.rules.ts',
+      'HADR-099-dropped.rules.test.ts',
+      'HADR-001-old-slug.md',
+      'GEN-001-adr.md',
+    ]) {
+      expect(has(`.archgate/adrs/${gone}`)).toBe(false);
+    }
+    expect(existsSync(join(cwd, '.claude/rules/hadr-099-dropped.md'))).toBe(false);
+    expect(lstatSync(join(cwd, '.claude/rules/hadr-099-dropped.md'), { throwIfNoEntry: false })).toBeUndefined();
+    expect(read('.archgate/adrs/GEN-001-mine.md')).toBe('user ADR');
+    expect(read('.archgate/adrs/ARCH-002-layers.md')).toBe('user ADR');
+    expect(lstatSync(join(cwd, '.claude/rules/arch-002-layers.md')).isSymbolicLink()).toBe(true);
+    expect(has('.archgate/adrs/HADR-001-adr-content.md')).toBe(true);
   });
 
-  it('retires the empty adrs/.gitkeep — the dir now holds real, governed ADRs', async () => {
-    await run(FULL, { cwd, exec, yes });
-    expect(has('.archgate/adrs/.gitkeep')).toBe(false);
-    expect(readdirSync(join(cwd, '.archgate/adrs')).some((f) => f.endsWith('.md'))).toBe(true);
-  });
+  it('only reports the deletion on a dry run', async () => {
+    seed('.archgate/adrs/HADR-099-dropped.md');
 
-  it('omits the lint placeholder — a doc-only dir the bundle never seeds', async () => {
-    await run(FULL, { cwd, exec, yes });
-    expect(has('.archgate/lint')).toBe(false); // no doc-only placeholder dir
+    await run(FULL, { cwd, exec, yes: true, dryRun: true });
+
+    expect(has('.archgate/adrs/HADR-099-dropped.md')).toBe(true);
   });
 });
 
@@ -433,18 +462,21 @@ describe('run — idempotency', () => {
   it('preserves user-modified archgate seed files across re-runs (headless, seed-once)', async () => {
     await run(FULL, { cwd, exec, yes: true });
     // The Target project grows its governance workspace after scaffolding.
-    const cfg = JSON.stringify({ domains: { ARCH: { adrs: ['ARCH-001'] } }, baseBranch: 'origin/develop' }, null, 2);
+    const cfg = JSON.stringify({ domains: { security: 'SEC' }, baseBranch: 'origin/develop', custom: 1 }, null, 2);
     const settings = JSON.stringify({ agent: 'my-own-agent' }, null, 2);
     writeFileSync(join(cwd, '.archgate/config.json'), cfg);
     writeFileSync(join(cwd, '.claude/settings.local.json'), settings);
     // A hand-edit to a Tool-owned bundle file, to prove the contrast: the seed
     // is left alone while the bundle IS overwritten on the same re-run.
-    writeFileSync(join(cwd, '.archgate/adrs/GEN-001-adr.md'), 'CLOBBERED');
+    writeFileSync(join(cwd, '.archgate/adrs/HADR-001-adr-content.md'), 'CLOBBERED');
 
     await run(FULL, { cwd, exec, yes: true });
-    expect(read('.archgate/config.json')).toBe(cfg); // never clobbered
+    const merged = JSON.parse(read('.archgate/config.json'));
+    expect(merged.domains.security).toBe('SEC'); // a project domain survives the merge
+    expect(merged.domains['harness-adr']).toBe('HADR');
+    expect(merged.custom).toBe(1);
     expect(read('.claude/settings.local.json')).toBe(settings); // Seeded: write-once
-    expect(read('.archgate/adrs/GEN-001-adr.md')).not.toBe('CLOBBERED'); // Tool-owned: overwritten
+    expect(read('.archgate/adrs/HADR-001-adr-content.md')).not.toBe('CLOBBERED'); // Tool-owned: overwritten
   });
 });
 

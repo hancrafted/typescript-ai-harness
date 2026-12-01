@@ -14,8 +14,27 @@ import { run } from '../src/run';
 const FIXTURE_FILES: Record<string, string> = {
   'package.json': `${JSON.stringify({ name: 'greenfield-fixture', version: '0.0.0', private: true, type: 'module' }, null, 2)}\n`,
   'src/greet.ts': 'export const greet = (name: string): string => `Hello, ${name}`;\n',
-  'src/greet.test.ts':
-    "import { expect, it } from 'vitest';\n\nimport { greet } from './greet';\n\nit('greets', () => {\n  expect(greet('you')).toBe('Hello, you');\n});\n",
+  // The fixture test follows HTEST-002 (three blocks, marked bodies), so the
+  // harness ADRs pass `archgate check` with zero findings.
+  'src/greet.test.ts': [
+    "import { describe, expect, it } from 'vitest';",
+    '',
+    "import { greet } from './greet';",
+    '',
+    ...['success cases', 'failure cases', 'edge cases'].flatMap((block) => [
+      `describe('${block}', () => {`,
+      "  it('greets by name', () => {",
+      '    // ARRANGE',
+      "    const name = 'you';",
+      '    // ACT',
+      '    const greeting = greet(name);',
+      '    // ASSERT',
+      "    expect(greeting).toBe('Hello, you');",
+      '  });',
+      '});',
+      '',
+    ]),
+  ].join('\n'),
 };
 
 function seedFixture(cwd: string): void {
@@ -29,7 +48,7 @@ function assertToolchain(cwd: string): void {
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
     devDependencies: Record<string, string>;
   };
-  for (const name of ['typescript', 'oxlint', 'oxlint-tsgolint', 'oxfmt', 'vitest', 'knip']) {
+  for (const name of ['archgate', 'typescript', 'oxlint', 'oxlint-tsgolint', 'oxfmt', 'vitest', 'knip']) {
     const range = pkg.devDependencies[name];
     if (!range?.startsWith('~'))
       throw new Error(`${name} was saved as "${range}", expected a ~ range (.npmrc save-prefix)`);
