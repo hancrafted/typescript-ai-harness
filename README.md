@@ -15,7 +15,7 @@ hooks, and applies everything in a single pass. Re-run it any time to pull the l
 harness — it updates in place without clobbering your project metadata.
 
 - **One command, no install step** — `npx @hancrafted/typescript-ai-harness` pulls one small tarball with zero runtime dependencies.
-- **Pick what you want** — a multiselect of eight integrations, each with its own sub-options.
+- **Pick what you want** — a multiselect of nine integrations, each with its own sub-options.
 - **Safe to re-run** — tool-owned configs are refreshed; your `package.json` is surgically merged, never overwritten.
 - **Preview first** — `--dry-run` prints the full plan and touches nothing.
 - **Scriptable** — `--yes` skips every prompt and applies the full harness with defaults.
@@ -48,7 +48,7 @@ you don't need to run `npm init`.
 
 ### 2. Choose your integrations
 
-You'll get a multiselect with **all eight preselected**. Press <kbd>Enter</kbd> to take
+You'll get a multiselect with **all nine preselected**. Press <kbd>Enter</kbd> to take
 the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you don't want:
 
 | Integration | What it sets up |
@@ -59,6 +59,7 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 | **vitest** — testing | A minimal Vitest 5 `vitest.config.ts` (v8 coverage available) |
 | **knip** — unused files, deps & exports | A `knip.json` + the `knip` script, joined into `verify` |
 | **markdown-harness** — frontmatter governance for agent-maintained docs | A root `markdown-harness.config.yaml` (written once) for `docs/decision-records/`, `docs/agents/`, `.archgate/adrs/` and `GLOSSARY.md`, + the `check:docs` script, joined into `verify` and `verify:commit`. Other paths stay ungoverned. |
+| **agent docs** — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels | The `docs/agents/*` docs the engineering skills read (issue tracker, triage labels, domain, voice grilling; rewritten on every run), a managed block in `AGENTS.md` (rules + the decision-records and glossary override; your text around it stays), a `CLAUDE.md` that imports `AGENTS.md` (written once), `CODING_STANDARDS.md` listing the installed harness ADRs (with archgate), and the triage + `wayfinder:*` labels created with `gh`. When `gh` cannot reach the tracker, the summary prints the `gh label create` commands. |
 | **husky** — git hooks + commit verification | Git hooks + the `verify` / `verify:commit` scripts |
 | **trivy** — vulnerability scanning (CI) | A `.github/workflows/security.yml` Trivy scan (PR + weekly) |
 
@@ -210,7 +211,7 @@ src/
   package-json.ts             # surgical, idempotent package.json merge
   summary.ts                  # renders the plan for the confirm prompt / --dry-run
   integrations/
-    registry.ts               # explicit static array of the eight integrations
+    registry.ts               # explicit static array of the nine integrations
     <id>/index.ts             # each Integration (id, deps, promptSubOptions, plan)
     <id>/template.ts          # co-located config template(s)
 ```

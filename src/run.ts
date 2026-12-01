@@ -24,9 +24,9 @@ export async function detectOrStop(cwd: string, detector: Detector = detect): Pr
  * resolved set of answers and apply it against `cwd` using the injected `exec`.
  * Tests drive this directly; the interactive layer sits above it.
  */
-export async function run(answers: Answers, opts: RunOpts): Promise<{ actions: Action[] }> {
+export async function run(answers: Answers, opts: RunOpts): Promise<{ actions: Action[]; notices: string[] }> {
   const facts = await detectOrStop(opts.cwd, opts.detect);
   const actions = buildPlan(answers, { cwd: opts.cwd, facts, yes: opts.yes ?? false });
-  await apply(actions, opts);
-  return { actions };
+  const { notices } = await apply(actions, opts);
+  return { actions, notices };
 }

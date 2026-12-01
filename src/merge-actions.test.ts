@@ -17,8 +17,9 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-const go = (actions: Action[], dryRun = false): Promise<void> =>
-  apply(actions, { cwd, exec: async () => undefined, dryRun });
+const go = async (actions: Action[], dryRun = false): Promise<void> => {
+  await apply(actions, { cwd, exec: async () => undefined, dryRun });
+};
 const read = (path: string): string => readFileSync(join(cwd, path), 'utf8');
 const seed = (path: string, text: string): void => {
   mkdirSync(join(cwd, path, '..'), { recursive: true });
@@ -63,22 +64,23 @@ describe('managedBlock — success cases', () => {
     comment,
   });
 
+  // Markdown formatters (oxfmt, prettier) put a blank line around an HTML comment, so the html block carries them.
   it('creates the file with the block', async () => {
     await go([block('rules')]);
-    expect(read('AGENTS.md')).toBe('<!-- harness:begin -->\nrules\n<!-- harness:end -->\n');
+    expect(read('AGENTS.md')).toBe('<!-- harness:begin -->\n\nrules\n\n<!-- harness:end -->\n');
   });
 
   it('appends after existing text when no markers exist', async () => {
     seed('AGENTS.md', '# Mine\n');
     await go([block('rules')]);
-    expect(read('AGENTS.md')).toBe('# Mine\n\n<!-- harness:begin -->\nrules\n<!-- harness:end -->\n');
+    expect(read('AGENTS.md')).toBe('# Mine\n\n<!-- harness:begin -->\n\nrules\n\n<!-- harness:end -->\n');
   });
 
   it('replaces only the content between the markers, on every run', async () => {
     seed('AGENTS.md', 'top\n<!-- harness:begin -->\nold\n<!-- harness:end -->\nbottom\n');
     await go([block('new')]);
     await go([block('new')]);
-    expect(read('AGENTS.md')).toBe('top\n<!-- harness:begin -->\nnew\n<!-- harness:end -->\nbottom\n');
+    expect(read('AGENTS.md')).toBe('top\n<!-- harness:begin -->\n\nnew\n\n<!-- harness:end -->\nbottom\n');
   });
 
   it('uses hash markers for hook and ini files', async () => {

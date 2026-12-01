@@ -1,4 +1,5 @@
 import type { Integration } from '../types';
+import { agentDocs } from './agent-docs';
 import { archgate } from './archgate';
 import { husky } from './husky';
 import { knip } from './knip';
@@ -15,7 +16,17 @@ import { vitest } from './vitest';
  * shell-out left after ADR-0005 v4 retired `archgate init`). knip and trivy add
  * no run-command, so their position is free; knip sits with the code-quality
  * checks, markdown-harness adds a
- * script only, and trivy (CI-only) trails at the end. Adding an Integration = new
+ * script only, agent-docs writes docs and asks the tracker for labels, and trivy (CI-only) trails at the end. Adding an Integration = new
  * folder + one line here.
  */
-export const registry: Integration[] = [archgate, oxlint, oxfmt, vitest, knip, markdownHarness, husky, trivy];
+export const registry: Integration[] = [
+  archgate,
+  oxlint,
+  oxfmt,
+  vitest,
+  knip,
+  markdownHarness,
+  agentDocs,
+  husky,
+  trivy,
+];

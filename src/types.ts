@@ -8,10 +8,11 @@
  */
 
 import type { Facts } from './facts';
+import type { Label } from './labels';
 import type { RetirePolicy } from './manifest';
 
 export type IntegrationId =
-  'archgate' | 'oxlint' | 'oxfmt' | 'vitest' | 'husky' | 'knip' | 'markdown-harness' | 'trivy';
+  'archgate' | 'oxlint' | 'oxfmt' | 'vitest' | 'husky' | 'knip' | 'markdown-harness' | 'agent-docs' | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
 export type Exec = (command: string, args: string[], opts: { cwd: string }) => Promise<void>;
@@ -54,6 +55,10 @@ export type Action =
   // `.claude/rules/` links) from `.archgate/adrs/`. apply lists the folder and
   // asks `retiredAdrFiles`; user ADRs never match the policy, so they stay.
   | { kind: 'retireAdrs'; policy: RetirePolicy }
+  // Create the tracker labels the Target's issue tracker lacks, through the
+  // LabelTracker port. When the tracker cannot be reached, apply reports the
+  // `gh label create` commands instead, so the developer runs them later.
+  | { kind: 'ensureLabels'; labels: Label[] }
   // A message for the developer (for example why TypeScript 6 was chosen). Changes nothing.
   | { kind: 'notice'; message: string };
 
@@ -68,6 +73,8 @@ export interface Ctx {
   /** What `detect()` read from the Target before planning; `plan()` stays pure over it. */
   facts: Facts;
   selected: IntegrationId[];
+  /** The whole resolved selection, for an Integration that reads another Integration's sub-choice (agent-docs reads the archgate packs). */
+  answers: Answers;
   /** The `--yes` flag: headless, non-interactive. Still threaded through the plan (ADR-0005 v4), though archgate no longer branches on it — both modes direct-write the same Actions; `cli` uses it only to skip the interactive confirm. */
   yes: boolean;
 }
@@ -99,6 +106,9 @@ export type KnipChoice = Record<string, never>;
 /** markdown-harness has no sub-options: the root config is fixed (#98). */
 export type MarkdownHarnessChoice = Record<string, never>;
 
+/** agent-docs has no sub-options: the docs/agents templates and the tracker labels are fixed (#99). */
+export type AgentDocsChoice = Record<string, never>;
+
 /** trivy has no sub-options in the MVP. */
 export type TrivyChoice = Record<string, never>;
 
@@ -110,6 +120,7 @@ export type SubChoice =
   | HuskyChoice
   | KnipChoice
   | MarkdownHarnessChoice
+  | AgentDocsChoice
   | TrivyChoice
   | undefined;
 
@@ -126,6 +137,7 @@ export interface Answers {
   husky?: HuskyChoice;
   knip?: KnipChoice;
   'markdown-harness'?: MarkdownHarnessChoice;
+  'agent-docs'?: AgentDocsChoice;
   trivy?: TrivyChoice;
 }
 
