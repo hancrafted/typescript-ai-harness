@@ -24,7 +24,7 @@ const detectBranch =
     facts(branch);
 
 const exec: Exec = async () => undefined;
-const FULL: IntegrationId[] = ['archgate', 'vitest', 'verify', 'github-ci'];
+const FULL: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'github-ci'];
 
 interface Step {
   name?: string;
@@ -75,6 +75,17 @@ function ciProblems(workflow: Workflow): string[] {
       'the archgate binary is cached',
       ['static', 'unit', 'build'].every((id) => jobs[id] && usesCache(jobs[id], '~/.archgate/bin')),
     ],
+  ];
+  return checks.filter(([, ok]) => !ok).map(([name]) => name);
+}
+
+function mutationProblems(workflow: Workflow): string[] {
+  const { jobs } = workflow;
+  const mutation = jobs.mutation;
+  const checks: [string, boolean][] = [
+    ['the mutation gate runs over the whole codebase', runs(mutation, 'typescript-ai-harness mutation --gate')],
+    ['the mutation job has the full history', mutation?.steps[0]?.with?.['fetch-depth'] === 0],
+    ['the mutation cache is restored', mutation !== undefined && usesCache(mutation, '.fallow')],
   ];
   return checks.filter(([, ok]) => !ok).map(([name]) => name);
 }
@@ -145,6 +156,16 @@ describe('github-ci — success cases', () => {
     const { nightly } = await generate(integrations);
     // ASSERT
     expect(nightlyProblems(nightly)).toEqual([]);
+  });
+
+  it('adds the mutation gate to the nightly run, and the issue report waits for it', async () => {
+    // ARRANGE
+    const integrations = FULL;
+    // ACT
+    const { nightly } = await generate(integrations);
+    // ASSERT
+    expect(mutationProblems(nightly)).toEqual([]);
+    expect(nightly.jobs.report?.needs).toContain('mutation');
   });
 
   it('cancels older runs of a branch but never a run of the detected default branch', async () => {
@@ -220,6 +241,15 @@ describe('github-ci — failure cases', () => {
     expect(ciProblems(ci)).toContain(problem);
   });
 
+  it('reports a nightly.yml edit that drops the mutation gate flag', async () => {
+    // ARRANGE
+    const { nightly } = await generate(FULL);
+    // ACT
+    nightly.jobs.mutation!.steps = nightly.jobs.mutation!.steps.filter((s) => !s.run?.includes('--gate'));
+    // ASSERT
+    expect(mutationProblems(nightly)).toContain('the mutation gate runs over the whole codebase');
+  });
+
   it('reports a nightly.yml edit that drops the issue filing', async () => {
     // ARRANGE
     const { nightly } = await generate(FULL);
@@ -240,6 +270,15 @@ describe('github-ci — failure cases', () => {
 });
 
 describe('github-ci — edge cases', () => {
+  it('has no mutation job when mutation is not selected', async () => {
+    // ARRANGE
+    const integrations = FULL.filter((id) => id !== 'mutation');
+    // ACT
+    const { nightly } = await generate(integrations);
+    // ASSERT
+    expect(nightly.jobs.mutation).toBeUndefined();
+  });
+
   it('quotes a default branch name that holds a quote', () => {
     // ARRANGE
     const selected: IntegrationId[] = FULL;

@@ -8,6 +8,7 @@ const config: VerifyConfig = {
   buildGlobs: [],
   extraSteps: [],
   testBudgetMilliseconds: 3_000,
+  mutation: { minScore: 60, timeBudgetSeconds: 300 },
 };
 
 const names = (plan: Plan): string[][] => plan.phases.map((phase) => phase.map((step) => step.name));
@@ -40,7 +41,7 @@ describe('planFor', () => {
       .plan.phases.flat()
       .filter((step) => step.testLock)
       .map((step) => step.name);
-    expect(locked).toEqual(['test', 'slow', 'mutation']);
+    expect(locked).toEqual(['test', 'slow']);
   });
 });
 
@@ -119,11 +120,12 @@ describe('push plan slow lane', () => {
     expect(notes).toContain('no merge-base with the default branch: running the whole slow lane');
   });
 
-  it('keeps the mutation lane as a Step that needs a test:mutation script', () => {
+  it('keeps the mutation lane as an advisory Step that needs a test:mutation script and its own lock', () => {
     const { plan } = planFor('push', config, { paths: ['src/a.ts'], mergeBase: 'abc' });
     const mutation = plan.phases.flat().find((step) => step.lane === 'mutation');
     expect(mutation?.requires).toEqual({ script: 'test:mutation' });
-    expect(mutation?.testLock).toBe(true);
+    expect(mutation?.testLock).toBeUndefined();
+    expect(mutation?.showOutput).toBe(true);
   });
 });
 

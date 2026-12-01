@@ -58,6 +58,7 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 | **oxfmt** — formatting with import sorting | `.oxfmtrc.json` (import sorting built in, no plugin) |
 | **vitest** — testing | A minimal Vitest 5 `vitest.config.ts` (v8 coverage available) |
 | **knip** — unused files, deps & exports | A `knip.json` + the `knip` script, joined into `verify` |
+| **mutation** — mutation testing (fallow) | The `test:mutation` script, `fallow-type-aware` (same version as fallow) and `vite` as devDependencies, `vitest.mutation.config.ts`; the nightly gate job joins `nightly.yml` |
 | **markdown-harness** — frontmatter governance for agent-maintained docs | A root `markdown-harness.config.yaml` (written once) for `docs/decision-records/`, `docs/agents/`, `.archgate/adrs/` and `GLOSSARY.md`, + the `check:docs` script, joined into `verify` and `verify:commit`. Other paths stay ungoverned. |
 | **agent docs** — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels | The `docs/agents/*` docs the engineering skills read (issue tracker, triage labels, domain, voice grilling; rewritten on every run), a managed block in `AGENTS.md` (rules + the decision-records and glossary override; your text around it stays), a `CLAUDE.md` that imports `AGENTS.md` (written once), `CODING_STANDARDS.md` listing the installed harness ADRs (with archgate), and the triage + `wayfinder:*` labels created with `gh`. When `gh` cannot reach the tracker, the summary prints the `gh label create` commands. |
 | **verify** — local CI plans with a test lock | The `verify*` scripts and the harness package as a devDependency; `vitest.slow.config.ts` |
@@ -164,7 +165,17 @@ pre-push runs `push`.
 - **Preflight.** Fails with a fix on a symlinked or missing `node_modules`, missing husky hooks, `core.bare=true`, `core.symlinks=false`, or `.claude/rules` entries that are not real links.
 - **Load.** Test workers and timeouts adapt to the CPU load (CI uses all cores but one).
 - **Budget.** A fast test over 3 s fails the run and is named (`testBudgetMilliseconds` in `harness.config.json`); move it to `*.slow.test.ts`.
-- **Config.** `harness.config.json` keys: `baseBranch`, `buildScript`, `buildGlobs`, `testBudgetMilliseconds`, `extraVerifySteps` (`[{ name, command, args?, plans?, lane? }]`).
+- **Config.** `harness.config.json` keys: `baseBranch`, `buildScript`, `buildGlobs`, `testBudgetMilliseconds`, `extraVerifySteps` (`[{ name, command, args?, plans?, lane? }]`), `mutationMinScore` (nightly gate, default 60), `mutationTimeBudgetSeconds` (pre-push cap, default 300).
+
+### The `mutation` subcommand
+
+`typescript-ai-harness mutation [--gate]` (the `test:mutation` script) runs `fallow mutation` with the type filter
+(`--type-aware --typecheck`, so mutants that do not compile are not counted as survivors).
+
+- **Pre-push (no flag, advisory).** Mutates the code changed since the merge-base with the default branch, stops starting mutants after the cap (default 300 s) and reports. It never blocks the push: a low score, the cap and a failing tool are all reported only. It does not run in PR CI.
+- **Nightly (`--gate`).** Mutates the whole codebase with no cap and exits 1 under `mutationMinScore`. A failure files the nightly issue.
+- **Shared cache.** fallow keys each mutant result by the mutated code and the tests, so the cache is kept in the git common directory (`harness-cache/fallow`), which every worktree shares: the second worktree reuses the results of the first. In CI the cache is `.fallow/`, restored by the nightly job.
+- **Mutation lock.** Runs of several worktrees queue on their own lock (`harness-locks/mutation.lock`), apart from the test lock, so a long mutation run does not block other agents' test runs. A pre-push run that waits past its cap gives up and does not block.
 
 **trivy** stays out of `verify`: it's a standalone binary (no npm install), so it ships as a
 CI-only `.github/workflows/security.yml` scan rather than a local script.

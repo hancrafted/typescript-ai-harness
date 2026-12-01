@@ -12,14 +12,19 @@ export const TEST_LOCK_TIMING: LockTiming = {
 };
 
 /**
- * Where the test lock lives: in the git common directory, which every worktree of the
+ * Where a named lock lives: in the git common directory, which every worktree of the
  * repository shares, so agents in different worktrees queue on the same lock. Outside
  * git it falls back to a folder in the temp directory keyed by the project path.
  */
-export function testLockPath(root: string, gitCommonDir: string | null): string {
-  if (gitCommonDir !== null) return path.join(gitCommonDir, 'harness-locks', 'test.lock');
+export function harnessLockPath(root: string, gitCommonDir: string | null, name: string): string {
+  if (gitCommonDir !== null) return path.join(gitCommonDir, 'harness-locks', `${name}.lock`);
   const key = createHash('sha1').update(root).digest('hex').slice(0, 12);
-  return path.join(tmpdir(), 'typescript-ai-harness-locks', key, 'test.lock');
+  return path.join(tmpdir(), 'typescript-ai-harness-locks', key, `${name}.lock`);
+}
+
+/** The lock of the test suites of the machine's agents. */
+export function testLockPath(root: string, gitCommonDir: string | null): string {
+  return harnessLockPath(root, gitCommonDir, 'test');
 }
 
 function age(since: string, now: number): string {
@@ -27,21 +32,27 @@ function age(since: string, now: number): string {
   return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
-export function waitingLine(holder: Holder | null, now: number): string {
-  if (holder === null) return 'test lock: waiting for another test run to finish';
+/** What a lock guards, for the line a waiter prints. */
+export type LockKind = 'test' | 'mutation';
+
+const WORK: Record<LockKind, string> = { test: 'tests', mutation: 'mutation run' };
+
+export function waitingLine(holder: Holder | null, now: number, kind: LockKind = 'test'): string {
+  if (holder === null) return `${kind} lock: waiting for another ${kind} run to finish`;
   const branch = holder.branch || 'a detached HEAD';
-  return `test lock: waiting for ${branch} (pid ${holder.pid}, holding for ${age(holder.since, now)}) to finish its tests`;
+  return `${kind} lock: waiting for ${branch} (pid ${holder.pid}, holding for ${age(holder.since, now)}) to finish its ${WORK[kind]}`;
 }
 
 export interface TestLockOptions {
   lock: string;
   branch: string;
   timing?: LockTiming;
+  kind?: LockKind;
   log: (line: string) => void;
 }
 
-/** Real-clock `withLock` for the test suites of the machine's agents. */
-export function withTestLock(options: TestLockOptions, fn: () => Promise<void>): Promise<void> {
+/** Real-clock `withLock` for the test suites (or, with `kind`, the mutation runs) of the machine's agents. */
+export function withTestLock<T>(options: TestLockOptions, fn: () => Promise<T>): Promise<T> {
   const ports = {
     isAlive: processIsAlive,
     now: () => Date.now(),
@@ -53,7 +64,7 @@ export function withTestLock(options: TestLockOptions, fn: () => Promise<void>):
       timing: options.timing ?? TEST_LOCK_TIMING,
       ports,
       branch: options.branch,
-      onWait: (holder) => options.log(waitingLine(holder, ports.now())),
+      onWait: (holder) => options.log(waitingLine(holder, ports.now(), options.kind)),
     },
     fn,
   );

@@ -20,6 +20,7 @@ export type IntegrationId =
   | 'husky'
   | 'knip'
   | 'fallow'
+  | 'mutation'
   | 'markdown-harness'
   | 'agent-docs'
   | 'claude-settings'
@@ -129,6 +130,9 @@ export type KnipChoice = Record<string, never>;
 /** fallow has no sub-options: zones come from `zoneGlobs` in `harness.config.json`. */
 export type FallowChoice = Record<string, never>;
 
+/** mutation has no sub-options: the cap and the threshold are `harness.config.json` values (#104). */
+export type MutationChoice = Record<string, never>;
+
 /** markdown-harness has no sub-options: the root config is fixed (#98). */
 export type MarkdownHarnessChoice = Record<string, never>;
 
@@ -156,6 +160,7 @@ export type SubChoice =
   | HuskyChoice
   | KnipChoice
   | FallowChoice
+  | MutationChoice
   | MarkdownHarnessChoice
   | AgentDocsChoice
   | ClaudeSettingsChoice
@@ -178,6 +183,7 @@ export interface Answers {
   husky?: HuskyChoice;
   knip?: KnipChoice;
   fallow?: FallowChoice;
+  mutation?: MutationChoice;
   'markdown-harness'?: MarkdownHarnessChoice;
   'agent-docs'?: AgentDocsChoice;
   'claude-settings'?: ClaudeSettingsChoice;

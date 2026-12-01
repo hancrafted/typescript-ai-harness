@@ -164,6 +164,12 @@ async function runCiPlans(cwd: string): Promise<void> {
     await realExec('npm', ['exec', '--', 'typescript-ai-harness', 'verify', plan], { cwd });
 }
 
+// The advisory pre-push run and the nightly gate, on the real tool with the type filter on TS 7.
+async function runMutation(cwd: string): Promise<void> {
+  await realExec('npm', ['run', 'test:mutation'], { cwd });
+  await realExec('npm', ['exec', '--', 'typescript-ai-harness', 'mutation', '--gate'], { cwd });
+}
+
 async function main(): Promise<void> {
   // Resolve the 8.3 short name Windows gives the temp dir (RUNNER~1): drive compares paths and would call the skill "outside this repo".
   const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-e2e-')));
@@ -187,6 +193,7 @@ async function main(): Promise<void> {
     await realExec('npm', ['run', 'verify:quick'], { cwd });
     await realExec('npm', ['run', 'verify:commit'], { cwd });
     await runCiPlans(cwd);
+    await runMutation(cwd);
     console.log('✓ e2e: greenfield fixture generated, installed and verified');
   } finally {
     rmSync(cwd, { recursive: true, force: true });

@@ -9,7 +9,17 @@ describe('parseVerifyConfig', () => {
       buildGlobs: [],
       extraSteps: [],
       testBudgetMilliseconds: 3_000,
+      mutation: { minScore: 60, timeBudgetSeconds: 300 },
     });
+  });
+
+  it('reads the mutation score threshold and the pre-push time cap', () => {
+    const { mutation } = parseVerifyConfig({ mutationMinScore: 80, mutationTimeBudgetSeconds: 120 }, 'main');
+    expect(mutation).toEqual({ minScore: 80, timeBudgetSeconds: 120 });
+  });
+
+  it('rejects a mutation score above 100 percent', () => {
+    expect(() => parseVerifyConfig({ mutationMinScore: 150 }, 'main')).toThrow(/mutationMinScore/);
   });
 
   it('reads the project values', () => {

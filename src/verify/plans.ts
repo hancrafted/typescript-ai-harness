@@ -47,10 +47,11 @@ const vitest = (suite: 'fast' | 'slow', args: string[]): Step => ({
 const SLOW_CONFIG = ['--config', 'vitest.slow.config.ts'];
 
 /**
- * The mutation lane. It exists as a Step that skips itself until the Target has a
- * `test:mutation` script (#104 adds it), so the push plan needs no later edit.
+ * The mutation lane: the advisory `test:mutation` run on the changed code. It skips itself when the Target has
+ * no such script. It takes no test lock, because it holds its own mutation lock, and it shows its report
+ * (and the cap it reached) on a pass too, because the report is its only output.
  */
-const MUTATION: Step = { ...npmScript('mutation', 'test:mutation', 'mutation'), testLock: true };
+const MUTATION: Step = { ...npmScript('mutation', 'test:mutation', 'mutation'), showOutput: true };
 
 const VERIFY_PHASES = (): Step[][] => [
   [ARCHGATE, DOCS, FORMAT],

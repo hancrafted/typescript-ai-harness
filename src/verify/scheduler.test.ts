@@ -92,6 +92,22 @@ describe('runPlan', () => {
   });
 });
 
+describe('showOutput', () => {
+  const report: Exec = async () => ({ code: 0, output: 'Score 80%\npending 12\n', milliseconds: 0 });
+
+  it('prints the output of a passing Step that asks for it', async () => {
+    const { ports, printed } = harness({ exec: report });
+    await runPlan({ label: 'p', preflight: false, phases: [[step('mutation', { showOutput: true })]] }, ports);
+    expect(printed.join('\n')).toContain('✔ mutation (0.0s)\nScore 80%\npending 12');
+  });
+
+  it('keeps the output of other passing Steps quiet', async () => {
+    const { ports, printed } = harness({ exec: report });
+    await runPlan({ label: 'p', preflight: false, phases: [[step('lint')]] }, ports);
+    expect(printed.join('\n')).not.toContain('Score 80%');
+  });
+});
+
 describe('test lock', () => {
   it('is taken once for all test Steps and released after the last one', async () => {
     const { ports, events } = harness();
