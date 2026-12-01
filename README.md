@@ -203,11 +203,24 @@ repo (so a staged change can never commit a red tree).
 - Deferred: an adaptation skill that fits the generic templates to a project's actual layout,
   and full Keep-a-Changelog commit-body validation.
 
-## Upgrading from 0.1.x
+## Update an existing project
 
-The 0.1.x ADRs (`GEN-001-adr`, `GEN-002-adr-symlink-claude-rules`) are retired: the bundle
-manifest lists them, so a run deletes them and their `.claude/rules` links. The CLI stops on an
-existing harness, though, so move a 0.1.x project with the harness update skill.
+The CLI sets up new projects only. On an existing harness or toolchain (a 0.1.x harness,
+an ESLint config, `typescript-eslint`, `.archgate/`) it stops before any write. Move such a
+project with the `harness-update` agent skill, which is versioned with the CLI:
+
+```bash
+npx skills add hancrafted/typescript-ai-harness --skill harness-update
+```
+
+Then ask your agent to update the harness. The skill renders the greenfield harness for your
+project into a temporary folder (`npx @hancrafted/typescript-ai-harness@<version> render <dir>`
+writes `<dir>/target/` and an ownership report, `<dir>/report.json`), removes ESLint and
+Prettier, retires the 0.1.x ADRs (`GEN-001-adr`, `GEN-002-adr-symlink-claude-rules`), merges
+the managed blocks, hooks and `.claude/settings.json`, and fixes or records the findings until
+`npm run verify` is green. It keeps your ADRs, your text outside `harness:begin`/`harness:end`
+markers and your `harness.config.json` values. Run it again after you edit `zoneGlobs`, to
+regenerate the fallow config.
 
 ---
 

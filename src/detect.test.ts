@@ -114,7 +114,7 @@ describe('run — failure cases', () => {
     touch(file, '{}');
     const attempt = run(ANSWERS, { cwd, exec });
     await expect(attempt).rejects.toThrow(named);
-    await expect(attempt).rejects.toThrow(/update skill/);
+    await expect(attempt).rejects.toThrow('npx skills add hancrafted/typescript-ai-harness --skill harness-update');
     expect(existsSync(join(cwd, '.npmrc'))).toBe(false);
   });
 

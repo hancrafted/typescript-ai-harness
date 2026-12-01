@@ -543,7 +543,7 @@ describe('run — greenfield foundation', () => {
 
   it('stops a brownfield Target before writing anything, even with a full selection', async () => {
     mkdirSync(join(cwd, '.archgate'));
-    await expect(run(FULL, { cwd, exec, detect: realDetect })).rejects.toThrow(/update skill/);
+    await expect(run(FULL, { cwd, exec, detect: realDetect })).rejects.toThrow(/--skill harness-update/);
     expect(has('package.json')).toBe(false);
     expect(calls).toEqual([]);
   });

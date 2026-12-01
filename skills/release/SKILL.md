@@ -1,6 +1,8 @@
 ---
 name: release
 description: Publish the next version of @hancrafted/typescript-ai-harness. Releases are tag-driven — bump the version, push a vX.Y.Z tag, and GitHub Actions publishes to npm via trusted publishing (OIDC). This skill drafts release notes from the commit log since the last tag and stops at a review gate for your approval before anything publishes. Use when the user wants to release, publish a new version, ship, bump the version, or push a release tag.
+metadata:
+  internal: true
 ---
 
 Releasing is **tag-driven**: a `vX.Y.Z` tag push is the only thing that publishes — merging `main` never does. Publishing runs on npm **trusted publishing (OIDC)**, so there is no token to manage. Full pipeline mechanics, one-time setup, troubleshooting, and gotchas live in [`assets/release.md`](assets/release.md); consult it when a step below surprises you.
@@ -51,7 +53,7 @@ This step has two silent failure modes, both observed in a real release:
 - **`git push --follow-tags` pushes annotated tags only.** A lightweight tag — `git tag vX.Y.Z`, no `-a` — is skipped without a word: the push prints `main -> main`, exits `0`, and Publish never fires. The release looks finished and nothing reached npm. That is what the `-a` and the `ls-remote` line above are for; do not treat a clean push as proof.
 - **The commit-msg hook rejects a bare `git commit -m "chore(release): X.Y.Z"`.** It requires a Keep a Changelog `### <category>` section carrying at least one numbered item, plus a `Source:` trailer. Use the `commit` skill, which writes a conforming message and runs the gate before committing.
 
-`HARNESS_VERSION` is read from `package.json` (`src/harness-config.ts`), so those two files are the whole version change.
+`HARNESS_VERSION` is read from `package.json` (`src/harness-config.ts`). The `harness-update` skill is versioned with the CLI: replace the old version with the new one everywhere in `skills/harness-update/SKILL.md` (`metadata.version`, the render command, the branch name) and commit it with `package.json`; `src/harness-update-skill.test.ts` fails until they match.
 
 **Done when:** `git ls-remote --tags origin` lists the `vX.Y.Z` tag.
 
