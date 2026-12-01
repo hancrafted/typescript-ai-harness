@@ -4,7 +4,7 @@
 // script. It is the only check that proves the generated output works on the
 // host OS, so CI runs it on Ubuntu and Windows per PR and on macOS nightly.
 // Repo-local release tooling — never shipped into Target projects.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { realExec } from '../src/exec';
@@ -80,7 +80,7 @@ interface ClaudeSettings {
   autoMemoryEnabled: boolean;
   enabledPlugins: Record<string, boolean>;
   permissions: { allow: string[]; deny: string[] };
-  hooks: Record<string, unknown[]>;
+  hooks?: Record<string, unknown[]>;
 }
 
 function failedClaudeChecks(s: ClaudeSettings): string[] {
@@ -90,8 +90,8 @@ function failedClaudeChecks(s: ClaudeSettings): string[] {
     ['archgate plugin enabled', s.enabledPlugins['archgate@archgate'] === true],
     ['verify allowlisted', s.permissions.allow.includes('Bash(npm run verify*)')],
     ['.env read denied', s.permissions.deny.includes('Read(./.env)')],
-    ['drive SubagentStart hook kept', Array.isArray(s.hooks.SubagentStart)],
-    ['drive SubagentStop hook kept', Array.isArray(s.hooks.SubagentStop)],
+    ['drive SubagentStart hook kept', Array.isArray(s.hooks?.SubagentStart)],
+    ['drive SubagentStop hook kept', Array.isArray(s.hooks?.SubagentStop)],
   ];
   return checks.filter(([, ok]) => !ok).map(([name]) => name);
 }
@@ -105,7 +105,8 @@ function assertClaudeSettings(cwd: string): void {
 }
 
 async function main(): Promise<void> {
-  const cwd = mkdtempSync(join(tmpdir(), 'harness-e2e-'));
+  // Resolve the 8.3 short name Windows gives the temp dir (RUNNER~1): drive compares paths and would call the skill "outside this repo".
+  const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-e2e-')));
   try {
     seedFixture(cwd);
     await realExec('git', ['init', '--quiet'], { cwd });
