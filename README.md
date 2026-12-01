@@ -131,20 +131,20 @@ Running the tool again performs an **update from this repo as the single source 
 Only the scripts for the integrations you selected are added. The `verify*` scripts call the
 `verify` subcommand of the installed harness package; no verify source is copied into your project:
 
-| Script          | Provided by      | Command                                                                     |
-| --------------- | ---------------- | --------------------------------------------------------------------------- |
-| `test`          | vitest           | `vitest run`                                                                |
-| `test:watch`    | vitest           | `vitest watch`                                                              |
-| `lint`          | oxlint           | `oxlint --type-aware .`                                                     |
-| `format`        | oxfmt            | `oxfmt .`                                                                   |
-| `format:check`  | oxfmt            | `oxfmt --check .`                                                           |
-| `knip`          | knip             | `knip`                                                                      |
-| `check:docs`    | markdown-harness | `mh check && mh check --root .archgate` (the second run only with archgate) |
-| `verify`        | verify           | `typescript-ai-harness verify verify` (see below)                           |
-| `verify:quick`  | verify           | `typescript-ai-harness verify quick`                                        |
-| `verify:commit` | verify           | `typescript-ai-harness verify commit`                                       |
-| `verify:push`   | verify           | `typescript-ai-harness verify push`                                         |
-| `prepare`       | husky            | `husky` (wires hooks on install)                                            |
+| Script          | Provided by      | Command                                                                                                                     |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `test`          | vitest           | `vitest run`                                                                                                                |
+| `test:watch`    | vitest           | `vitest watch`                                                                                                              |
+| `lint`          | oxlint           | `oxlint --type-aware .`                                                                                                     |
+| `format`        | oxfmt            | `oxfmt .`                                                                                                                   |
+| `format:check`  | oxfmt            | `oxfmt --check .`                                                                                                           |
+| `knip`          | knip             | `knip`                                                                                                                      |
+| `check:docs`    | markdown-harness | `mh check && mh check --root .archgate --config .archgate/markdown-harness.config.yaml` (the second run only with archgate) |
+| `verify`        | verify           | `typescript-ai-harness verify verify` (see below)                                                                           |
+| `verify:quick`  | verify           | `typescript-ai-harness verify quick`                                                                                        |
+| `verify:commit` | verify           | `typescript-ai-harness verify commit`                                                                                       |
+| `verify:push`   | verify           | `typescript-ai-harness verify push`                                                                                         |
+| `prepare`       | husky            | `husky` (wires hooks on install)                                                                                            |
 
 ### The `verify` subcommand (local CI for several agents)
 
