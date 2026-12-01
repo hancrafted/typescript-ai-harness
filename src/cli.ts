@@ -9,6 +9,7 @@ import { orExit } from './prompt-util';
 import { detectOrStop } from './run';
 import { summarize } from './summary';
 import type { Action, Answers, IntegrationId } from './types';
+import { readPushRefsFromStdin, verifyCommand } from './verify/command';
 
 interface Target {
   cwd: string;
@@ -86,7 +87,19 @@ function previewOnly(answers: Answers, target: Target): void {
   outro('Dry run — nothing was changed.');
 }
 
+/** `typescript-ai-harness verify <plan>`: no prompts, the exit code is the verdict. */
+async function verify(args: string[]): Promise<void> {
+  process.exitCode = await verifyCommand(args, {
+    cwd: process.cwd(),
+    env: process.env,
+    print: (text) => console.log(text),
+    printError: (text) => console.error(text),
+    readPushRefs: readPushRefsFromStdin,
+  });
+}
+
 export async function main(): Promise<void> {
+  if (process.argv[2] === 'verify') return verify(process.argv.slice(3));
   const dryRun = process.argv.includes('--dry-run');
   const yes = process.argv.includes('--yes');
   const cwd = process.cwd();

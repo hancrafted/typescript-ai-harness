@@ -4,6 +4,14 @@ import { HARNESS_IGNORES } from '../oxlint/template';
 /** Dependencies only skills import (drive reads YAML); the project itself never does. */
 const SKILL_ONLY_DEPENDENCIES = ['yaml'];
 
+/** Tools the `verify` subcommand and the git hooks run by name; no script of package.json mentions them. */
+function toolsRunByScriptsOfOthers(selected: IntegrationId[]): string[] {
+  return [
+    ...(selected.includes('archgate') ? ['archgate'] : []),
+    ...(selected.includes('husky') ? ['lint-staged'] : []),
+  ];
+}
+
 const quoted = (values: string[]): string => `[${values.map((value) => `"${value}"`).join(', ')}]`;
 
 /**
@@ -23,11 +31,15 @@ export function knipConfig(selected: IntegrationId[]): string {
   const project = ['src/**/*.ts', '*.ts'];
   if (withArchgate) project.push('.archgate/**/*.ts');
 
+  const entry = [
+    ...(withArchgate ? ['.archgate/adrs/*.rules.ts'] : []),
+    ...(selected.includes('vitest') ? ['vitest.slow.config.ts'] : []),
+  ];
   const lines = ['"$schema": "https://unpkg.com/knip@6/schema.json"'];
-  if (withArchgate) lines.push('"entry": [".archgate/adrs/*.rules.ts"]');
+  if (entry.length > 0) lines.push(`"entry": ${quoted(entry)}`);
   lines.push(`"project": ${quoted(project)}`);
   lines.push(`"ignore": ${quoted(HARNESS_IGNORES)}`);
-  lines.push(`"ignoreDependencies": ${quoted(SKILL_ONLY_DEPENDENCIES)}`);
+  lines.push(`"ignoreDependencies": ${quoted([...SKILL_ONLY_DEPENDENCIES, ...toolsRunByScriptsOfOthers(selected)])}`);
   lines.push('"ignoreExportsUsedInFile": true');
 
   return `{\n${lines.map((line) => `  ${line}`).join(',\n')}\n}\n`;

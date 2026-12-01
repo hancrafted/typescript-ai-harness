@@ -60,7 +60,8 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 | **knip** — unused files, deps & exports | A `knip.json` + the `knip` script, joined into `verify` |
 | **markdown-harness** — frontmatter governance for agent-maintained docs | A root `markdown-harness.config.yaml` (written once) for `docs/decision-records/`, `docs/agents/`, `.archgate/adrs/` and `GLOSSARY.md`, + the `check:docs` script, joined into `verify` and `verify:commit`. Other paths stay ungoverned. |
 | **agent docs** — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels | The `docs/agents/*` docs the engineering skills read (issue tracker, triage labels, domain, voice grilling; rewritten on every run), a managed block in `AGENTS.md` (rules + the decision-records and glossary override; your text around it stays), a `CLAUDE.md` that imports `AGENTS.md` (written once), `CODING_STANDARDS.md` listing the installed harness ADRs (with archgate), and the triage + `wayfinder:*` labels created with `gh`. When `gh` cannot reach the tracker, the summary prints the `gh label create` commands. |
-| **husky** — git hooks + commit verification | Git hooks + the `verify` / `verify:commit` scripts |
+| **verify** — local CI plans with a test lock | The `verify*` scripts and the harness package as a devDependency; `vitest.slow.config.ts` |
+| **husky** — git hooks + commit verification | Git hooks that call the `verify` plans |
 | **skills** — curated agent skills, drive set up | A commit-pinned `skills-lock.json` restored into `.agents/skills` (`commit`, `to-review`, `cleanup`, `drive`, `learnings`, `markdown-harness` and the stable Matt Pocock set; the Matt Pocock plugin is not enabled), `yaml` as a dev dependency, `.worktrees/` and `.scratch/` in `.gitignore`, `docs/drive/*` from `drive setup`, and `.husky/commit-msg` from the `commit` skill's `setup-husky`. Needs network access and `sh` (Git Bash on Windows). |
 | **trivy** — vulnerability scanning (CI) | A `.github/workflows/security.yml` Trivy scan (PR + weekly) |
 
@@ -123,8 +124,8 @@ Running the tool again performs an **update from this repo as the single source 
 
 ### Scripts added to `package.json`
 
-Only the scripts for the integrations you selected are added, and `verify` / `verify:commit`
-are composed from exactly those integrations:
+Only the scripts for the integrations you selected are added. The `verify*` scripts call the
+`verify` subcommand of the installed harness package; no verify source is copied into your project:
 
 | Script | Provided by | Command |
 | --- | --- | --- |
@@ -135,21 +136,31 @@ are composed from exactly those integrations:
 | `format:check` | oxfmt | `oxfmt --check .` |
 | `knip` | knip | `knip` |
 | `check:docs` | markdown-harness | `mh check && mh check --root .archgate` (the second run only with archgate) |
-| `verify` | husky | full-repo checks, no mutation (see below) |
-| `verify:commit` | husky | staged autofix + full-repo correctness (see below) |
+| `verify` | verify | `typescript-ai-harness verify verify` (see below) |
+| `verify:quick` | verify | `typescript-ai-harness verify quick` |
+| `verify:commit` | verify | `typescript-ai-harness verify commit` |
+| `verify:push` | verify | `typescript-ai-harness verify push` |
 | `prepare` | husky | `husky` (wires hooks on install) |
 
-### Commit verification model
+### The `verify` subcommand (local CI for several agents)
 
-Clean git history is treated as project memory, so **every commit must be provably green** —
-enforced deterministically in the hook, not by soft instruction:
+`typescript-ai-harness verify <quick|commit|verify|push> [--dry-run]` runs a plan of checks. A step
+whose script or tool the project lacks is skipped and named, never failed. Pre-commit runs `commit`,
+pre-push runs `push`.
 
-- **`verify`** (run on **pre-push**, and while you work) — full-repo checks, no mutation:
-  `archgate check && oxlint --type-aware . && oxfmt --check . && tsc --noEmit && vitest run && knip`
-  *(only the steps for your selected integrations; `tsc --noEmit` always runs).*
-- **`verify:commit`** (run on **pre-commit**) — autofix only the **staged** files via
-  lint-staged, then run **full-repo** correctness:
-  `lint-staged && archgate check && tsc --noEmit && vitest run`.
+| Plan | Steps |
+| --- | --- |
+| `quick` | oxlint, format check, tsc, tests for changed files |
+| `commit` | preflight, lint-staged, archgate, `check:docs`, tsc, tests for changed files |
+| `verify` | preflight, archgate, `check:docs`, format, then oxlint (type-aware), tsc, the whole fast suite, knip, boundaries |
+| `push` | `verify`, then the slow lane (`vitest.slow.config.ts`) for code changed since the merge-base with the default branch, the `test:mutation` script when it exists, and the build script when a push to the default branch or a build input needs it |
+
+- **Lanes.** A docs-only change (Markdown only) runs just the docs lane (archgate, `check:docs`, format) in the commit and push plans.
+- **Test lock.** Test suites hold a lock in the git common directory, so agents in several worktrees queue instead of overloading the machine. A dead holder is detected with a Node process check, and a holder that stops touching its owner file is stale. Works on Windows, Linux and macOS.
+- **Preflight.** Fails with a fix on a symlinked or missing `node_modules`, missing husky hooks, `core.bare=true`, `core.symlinks=false`, or `.claude/rules` entries that are not real links.
+- **Load.** Test workers and timeouts adapt to the CPU load (CI uses all cores but one).
+- **Budget.** A fast test over 3 s fails the run and is named (`testBudgetMilliseconds` in `harness.config.json`); move it to `*.slow.test.ts`.
+- **Config.** `harness.config.json` keys: `baseBranch`, `buildScript`, `buildGlobs`, `testBudgetMilliseconds`, `extraVerifySteps` (`[{ name, command, args?, plans?, lane? }]`).
 
 **trivy** stays out of `verify`: it's a standalone binary (no npm install), so it ships as a
 CI-only `.github/workflows/security.yml` scan rather than a local script.
@@ -192,7 +203,7 @@ continuously exercised against a real project (itself).
 
 ```bash
 npm install        # install the harness devDependencies
-npm run verify     # prettier --check . && eslint . && tsc --noEmit && vitest run && knip && archgate check
+npm run verify     # prettier --check . && eslint . && tsc --noEmit && vitest run && knip && archgate check (this repo's own chain)
 npm test           # vitest run
 npm run format     # prettier --write .
 npm run knip       # unused files / deps / exports (also shipped to targets as the knip integration)

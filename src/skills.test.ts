@@ -167,7 +167,7 @@ describe('skills Integration', () => {
     // ASSERT
     expect(() => read('.husky/commit-msg')).toThrow();
     expect(read('.husky/pre-commit')).toBe(
-      '# harness:begin drive\nnode .agents/skills/drive/scripts/drive.ts guard\n# harness:end drive\nnpm run verify:commit\n',
+      '# harness:begin drive\nnode .agents/skills/drive/scripts/drive.ts guard\n# harness:end drive\nnpx lint-staged\n',
     );
   });
 
