@@ -45,23 +45,57 @@ function packageManager(cwd: string): PackageManager {
   return found ? found[1] : 'npm';
 }
 
-function declaredDeps(cwd: string): string[] {
+type DepMap = Record<string, string>;
+
+function readJson(path: string): Record<string, unknown> {
   try {
-    const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as Record<string, unknown>;
-    const groups = [pkg.dependencies, pkg.devDependencies];
-    return groups.flatMap((g) => (g && typeof g === 'object' ? Object.keys(g) : []));
+    return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
   } catch {
-    return [];
+    return {};
   }
 }
 
-function existingHarness(cwd: string, deps: string[]): Finding[] {
+function asDepMap(value: unknown): DepMap {
+  return value && typeof value === 'object' ? (value as DepMap) : {};
+}
+
+function declaredDeps(cwd: string): DepMap {
+  const pkg = readJson(join(cwd, 'package.json'));
+  return { ...asDepMap(pkg.dependencies), ...asDepMap(pkg.devDependencies) };
+}
+
+/** A tag such as `latest` names no version, so it counts as the newest: it is kept, never downgraded. */
+const NEWEST = Number.MAX_SAFE_INTEGER;
+
+function typescriptMajor(cwd: string, deps: DepMap): number | undefined {
+  const installed = readJson(join(cwd, 'node_modules', 'typescript', 'package.json')).version;
+  const spec = typeof installed === 'string' ? installed : deps.typescript;
+  if (spec === undefined) return undefined;
+  const major = /\d+/.exec(spec)?.[0];
+  return major === undefined ? NEWEST : Number(major);
+}
+
+function tsupBuildsTypes(cwd: string, deps: DepMap): boolean {
+  if (!('tsup' in deps)) return false;
+  const configs = readdirSync(cwd).filter((name) => /^tsup\.config\.[cm]?[jt]s$/.test(name));
+  const sources = configs.map((name) => readFileSync(join(cwd, name), 'utf8'));
+  const scripts = JSON.stringify(readJson(join(cwd, 'package.json')).scripts ?? {});
+  return sources.some((text) => /\bdts\b/.test(text)) || /--dts\b/.test(scripts);
+}
+
+function apiDependentTools(cwd: string, deps: DepMap): string[] {
+  const found = API_DEPENDENT.filter((tool) => tool in deps);
+  if (tsupBuildsTypes(cwd, deps)) found.push('tsup (dts)');
+  return found.sort();
+}
+
+function existingHarness(cwd: string, deps: DepMap): Finding[] {
   const found: Finding[] = [];
   if (existsSync(join(cwd, '.archgate'))) found.push({ where: '.archgate/', what: 'archgate harness' });
   for (const name of readdirSync(cwd).filter((n) => ESLINT_CONFIG.test(n))) {
     found.push({ where: name, what: 'ESLint config' });
   }
-  const installed = deps.includes('typescript-eslint') || existsSync(join(cwd, 'node_modules', 'typescript-eslint'));
+  const installed = 'typescript-eslint' in deps || existsSync(join(cwd, 'node_modules', 'typescript-eslint'));
   if (installed) found.push({ where: 'typescript-eslint', what: 'installed package' });
   return found;
 }
@@ -73,7 +107,8 @@ export const detect: Detector = async (cwd) => {
     defaultBranch: defaultBranch(cwd),
     packageManager: packageManager(cwd),
     host: hostOf(git(cwd, ['remote', 'get-url', 'origin'])),
-    apiDependentTools: API_DEPENDENT.filter((tool) => deps.includes(tool)).sort(),
+    apiDependentTools: apiDependentTools(cwd, deps),
+    typescriptMajor: typescriptMajor(cwd, deps),
     existing: existingHarness(cwd, deps),
   };
   return facts;

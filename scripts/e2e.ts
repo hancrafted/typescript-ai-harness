@@ -15,7 +15,7 @@ const FIXTURE_FILES: Record<string, string> = {
   'package.json': `${JSON.stringify({ name: 'greenfield-fixture', version: '0.0.0', private: true, type: 'module' }, null, 2)}\n`,
   'src/greet.ts': 'export const greet = (name: string): string => `Hello, ${name}`;\n',
   'src/greet.test.ts':
-    "import { expect, it } from 'vitest';\nimport { greet } from './greet';\n\nit('greets', () => {\n  expect(greet('you')).toBe('Hello, you');\n});\n",
+    "import { expect, it } from 'vitest';\n\nimport { greet } from './greet';\n\nit('greets', () => {\n  expect(greet('you')).toBe('Hello, you');\n});\n",
 };
 
 function seedFixture(cwd: string): void {
@@ -25,13 +25,19 @@ function seedFixture(cwd: string): void {
   }
 }
 
-function assertTildeRanges(cwd: string): void {
+function assertToolchain(cwd: string): void {
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
     devDependencies: Record<string, string>;
   };
-  const range = pkg.devDependencies.typescript;
-  if (!range?.startsWith('~'))
-    throw new Error(`typescript was saved as "${range}", expected a ~ range (.npmrc save-prefix)`);
+  for (const name of ['typescript', 'oxlint', 'oxlint-tsgolint', 'oxfmt', 'vitest', 'knip']) {
+    const range = pkg.devDependencies[name];
+    if (!range?.startsWith('~'))
+      throw new Error(`${name} was saved as "${range}", expected a ~ range (.npmrc save-prefix)`);
+  }
+  if (!pkg.devDependencies.typescript?.startsWith('~7.'))
+    throw new Error(
+      `expected TypeScript 7 in a fixture without API-dependent tools, got ${pkg.devDependencies.typescript}`,
+    );
 }
 
 async function main(): Promise<void> {
@@ -41,7 +47,7 @@ async function main(): Promise<void> {
     await realExec('git', ['init', '--quiet'], { cwd });
     const log = (message: string): void => console.log(message);
     await run({ integrations: registry.map((i) => i.id) }, { cwd, exec: realExec, yes: true, log });
-    assertTildeRanges(cwd);
+    assertToolchain(cwd);
     await realExec('npm', ['run', 'verify'], { cwd });
     console.log('✓ e2e: greenfield fixture generated, installed and verified');
   } finally {

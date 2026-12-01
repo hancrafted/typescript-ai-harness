@@ -64,6 +64,7 @@ export async function apply(actions: Action[], opts: ApplyOpts): Promise<void> {
   writeStep(actions, ctx);
   copyAssetStep(actions, ctx);
   symlinkStep(actions, ctx);
+  noticeStep(actions, ctx);
   await commandStep(actions, ctx);
 }
 
@@ -166,6 +167,10 @@ function copyAssetStep(actions: Action[], ctx: Resolved): void {
 
 function symlinkStep(actions: Action[], ctx: Resolved): void {
   for (const action of ofKind(actions, 'symlink')) symlinkOne(action, ctx);
+}
+
+function noticeStep(actions: Action[], ctx: Resolved): void {
+  for (const action of ofKind(actions, 'notice')) ctx.log(`notice ${action.message}`);
 }
 
 async function commandStep(actions: Action[], ctx: Resolved): Promise<void> {

@@ -8,7 +8,8 @@ import { vitestConfig } from './template';
 export const vitest: Integration = {
   id: 'vitest',
   label: 'vitest — testing',
-  devDependencies: ['vitest', '@vitest/coverage-v8'],
+  // `vite` is direct: the mutation tool resolves it from the project, not through vitest.
+  devDependencies: ['vitest', '@vitest/coverage-v8', 'vite'],
 
   plan() {
     return [

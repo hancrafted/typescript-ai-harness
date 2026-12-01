@@ -1,6 +1,7 @@
 import type { Facts } from './facts';
 import { registry } from './integrations/registry';
 import type { Action, Answers, Ctx, SubChoice } from './types';
+import { decideTypescript } from './typescript-policy';
 
 export const NODE_RANGE = '>=24 <25 || >=26';
 
@@ -43,6 +44,16 @@ const TSCONFIG = `{
 }
 `;
 
+// TypeScript is baseline: `verify` runs `tsc --noEmit` and a target may have no
+// tsconfig. Not a selectable Integration (ADR-0002). Version policy: typescript-policy.ts.
+function typescriptActions(facts: Facts): Action[] {
+  const { install, notice } = decideTypescript(facts);
+  const actions: Action[] = [];
+  if (install) actions.push({ kind: 'installDeps', dev: [install] });
+  if (notice) actions.push({ kind: 'notice', message: notice });
+  return actions;
+}
+
 /**
  * Compose the full Action[] for a selection: baseline actions first, then each
  * selected Integration's plan in registry order (which fixes emission order —
@@ -62,9 +73,7 @@ export function buildPlan(answers: Answers, target: Pick<Ctx, 'cwd' | 'facts' | 
     { kind: 'mergeJson', path: 'package.json', patch: { engines: { node: NODE_RANGE } } },
     { kind: 'writeFile', path: '.nvmrc', contents: '24\n', overwrite: false },
     { kind: 'writeFile', path: 'harness.config.json', contents: seedConfig(facts), overwrite: false },
-    // TypeScript is baseline: `verify` runs `tsc --noEmit` and a target may have
-    // no tsconfig. Not a selectable Integration (ADR-0002).
-    { kind: 'installDeps', dev: ['typescript'] },
+    ...typescriptActions(facts),
     { kind: 'appendLines', path: '.gitignore', lines: ['node_modules/', '.env'] },
     { kind: 'writeFile', path: 'tsconfig.json', contents: TSCONFIG, overwrite: false },
   ];

@@ -30,7 +30,7 @@ function describeWrite(action: Extract<Action, { kind: 'writeFile' }>): string {
 }
 
 function describeBundle(
-  action: Extract<Action, { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' }>,
+  action: Extract<Action, { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' | 'notice' }>,
 ): string {
   switch (action.kind) {
     case 'copyAsset':
@@ -41,5 +41,7 @@ function describeBundle(
       return `block  ${action.path} (harness:begin..harness:end)`;
     case 'symlink':
       return `symlink ${action.path} -> ${action.target}`;
+    case 'notice':
+      return `notice ${action.message}`;
   }
 }

@@ -1,10 +1,10 @@
 import type { Integration } from '../types';
 import { archgate } from './archgate';
-import { eslint } from './eslint';
 import { husky } from './husky';
 import { knip } from './knip';
 import { markdownHarness } from './markdown-harness';
-import { prettier } from './prettier';
+import { oxfmt } from './oxfmt';
+import { oxlint } from './oxlint';
 import { trivy } from './trivy';
 import { vitest } from './vitest';
 
@@ -18,4 +18,4 @@ import { vitest } from './vitest';
  * script only, and trivy (CI-only) trails at the end. Adding an Integration = new
  * folder + one line here.
  */
-export const registry: Integration[] = [archgate, eslint, prettier, vitest, knip, markdownHarness, husky, trivy];
+export const registry: Integration[] = [archgate, oxlint, oxfmt, vitest, knip, markdownHarness, husky, trivy];
