@@ -24,6 +24,7 @@ export type IntegrationId =
   | 'agent-docs'
   | 'claude-settings'
   | 'skills'
+  | 'github-ci'
   | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
@@ -140,6 +141,9 @@ export type ClaudeSettingsChoice = Record<string, never>;
 /** skills has no sub-options: the curated lock is fixed (#100). */
 export type SkillsChoice = Record<string, never>;
 
+/** github-ci has no sub-options: the workflows are fixed and read the detected default branch (#103). */
+export type GithubCiChoice = Record<string, never>;
+
 /** trivy has no sub-options in the MVP. */
 export type TrivyChoice = Record<string, never>;
 
@@ -156,6 +160,7 @@ export type SubChoice =
   | AgentDocsChoice
   | ClaudeSettingsChoice
   | SkillsChoice
+  | GithubCiChoice
   | TrivyChoice
   | undefined;
 
@@ -177,6 +182,7 @@ export interface Answers {
   'agent-docs'?: AgentDocsChoice;
   'claude-settings'?: ClaudeSettingsChoice;
   skills?: SkillsChoice;
+  'github-ci'?: GithubCiChoice;
   trivy?: TrivyChoice;
 }
 

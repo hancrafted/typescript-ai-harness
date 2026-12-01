@@ -152,6 +152,18 @@ function assertClaudeSettings(cwd: string): void {
   if (failed.length) throw new Error(`claude-settings: not satisfied: ${failed.join(', ')}`);
 }
 
+function assertWorkflows(cwd: string): void {
+  for (const name of ['ci', 'nightly']) {
+    if (!existsSync(join(cwd, `.github/workflows/${name}.yml`))) throw new Error(`github-ci: ${name}.yml is missing`);
+  }
+}
+
+// The generated workflows call these plans by name; a plan that fails here fails the Target's CI.
+async function runCiPlans(cwd: string): Promise<void> {
+  for (const plan of ['static', 'unit', 'nightly'])
+    await realExec('npm', ['exec', '--', 'typescript-ai-harness', 'verify', plan], { cwd });
+}
+
 async function main(): Promise<void> {
   // Resolve the 8.3 short name Windows gives the temp dir (RUNNER~1): drive compares paths and would call the skill "outside this repo".
   const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-e2e-')));
@@ -169,10 +181,12 @@ async function main(): Promise<void> {
     restoreHarnessRange(cwd);
     assertVerifyScripts(cwd);
     assertClaudeSettings(cwd);
+    assertWorkflows(cwd);
     await commitFixture(cwd);
     await realExec('npm', ['run', 'verify'], { cwd });
     await realExec('npm', ['run', 'verify:quick'], { cwd });
     await realExec('npm', ['run', 'verify:commit'], { cwd });
+    await runCiPlans(cwd);
     console.log('✓ e2e: greenfield fixture generated, installed and verified');
   } finally {
     rmSync(cwd, { recursive: true, force: true });

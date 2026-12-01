@@ -48,7 +48,9 @@ const ok = 'node -e "console.log(1)"';
 describe('verifyCommand', () => {
   it('rejects an unknown plan with usage and exit code 2', async () => {
     expect(await verifyCommand(['deploy'], io())).toBe(2);
-    expect(err.join('\n')).toContain('usage: typescript-ai-harness verify <quick|commit|verify|push>');
+    expect(err.join('\n')).toContain(
+      'usage: typescript-ai-harness verify <quick|commit|verify|push|static|unit|nightly>',
+    );
   });
 
   it('prints the phases of a plan with --dry-run and runs nothing', async () => {

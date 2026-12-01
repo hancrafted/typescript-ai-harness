@@ -4,9 +4,9 @@
  * to a Lane, and the change kind of the change set decides which Lanes run.
  */
 
-export type PlanName = 'quick' | 'commit' | 'verify' | 'push';
+export type PlanName = 'quick' | 'commit' | 'verify' | 'push' | 'static' | 'unit' | 'nightly';
 
-export const PLAN_NAMES: readonly PlanName[] = ['quick', 'commit', 'verify', 'push'];
+export const PLAN_NAMES: readonly PlanName[] = ['quick', 'commit', 'verify', 'push', 'static', 'unit', 'nightly'];
 
 /**
  * `always`: runs for every change (the staged autofix).
