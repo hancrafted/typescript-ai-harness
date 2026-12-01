@@ -4,7 +4,7 @@
 // script. It is the only check that proves the generated output works on the
 // host OS, so CI runs it on Ubuntu and Windows per PR and on macOS nightly.
 // Repo-local release tooling — never shipped into Target projects.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { realExec } from '../src/exec';
@@ -59,6 +59,20 @@ function assertToolchain(cwd: string): void {
     );
 }
 
+function assertSkills(cwd: string): void {
+  const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
+    devDependencies: Record<string, string>;
+  };
+  if (!pkg.devDependencies.yaml) throw new Error('yaml is not a devDependency (drive needs it)');
+  const expected = ['.agents/skills/drive/SKILL.md', '.agents/skills/commit/SKILL.md', 'docs/drive/binding.yml'];
+  for (const path of [...expected, '.husky/commit-msg', '.husky/pre-commit']) {
+    if (!existsSync(join(cwd, path))) throw new Error(`skills: ${path} is missing`);
+  }
+  const gitignore = readFileSync(join(cwd, '.gitignore'), 'utf8');
+  if (!gitignore.includes('.worktrees/') || !gitignore.includes('.scratch/'))
+    throw new Error('skills: .gitignore lacks local folders');
+}
+
 async function main(): Promise<void> {
   const cwd = mkdtempSync(join(tmpdir(), 'harness-e2e-'));
   try {
@@ -69,6 +83,7 @@ async function main(): Promise<void> {
     const { notices } = await run({ integrations: registry.map((i) => i.id) }, { cwd, exec: realExec, yes: true, log });
     for (const notice of notices) console.log(`notice ${notice}`);
     assertToolchain(cwd);
+    assertSkills(cwd);
     await realExec('npm', ['run', 'verify'], { cwd });
     console.log('✓ e2e: greenfield fixture generated, installed and verified');
   } finally {

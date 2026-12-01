@@ -1,4 +1,6 @@
+import { applyManagedBlock } from '../../managed-block';
 import type { HuskyHook, IntegrationId } from '../../types';
+import { DRIVE_GUARD } from '../skills/template';
 
 /**
  * `verify` (pre-push, and the command the AI runs while working): full-repo
@@ -56,20 +58,14 @@ export function lintStagedConfig(selected: IntegrationId[]): string {
   return `{\n${entries.map((entry) => `  ${entry}`).join(',\n')}\n}\n`;
 }
 
-const COMMIT_MSG_HOOK = `# Minimal Conventional Commits header check.
-# Full Keep-a-Changelog body validation is deferred.
-header=$(head -1 "$1")
-pattern='^(feat|fix|docs|refactor|chore|style|test|perf|build|ci|revert)(\\([^)]+\\))?!?: .+'
-if ! printf '%s' "$header" | grep -Eq "$pattern"; then
-  echo "✖ Commit message must follow Conventional Commits: type(scope): summary"
-  echo "  got: $header"
-  exit 1
-fi
-`;
+/** The `.husky/pre-commit` text: drive's guard line sits in a managed block (drive finds it and leaves the file alone), then the fast lane. */
+function preCommitHook(selected: IntegrationId[]): string {
+  const verify = 'npm run verify:commit\n';
+  if (!selected.includes('skills')) return verify;
+  return `${applyManagedBlock(undefined, { body: DRIVE_GUARD, comment: 'hash', name: 'drive' })}${verify}`;
+}
 
 /** Body written to each `.husky/<hook>` file. */
-export const HOOK_BODY: Record<HuskyHook, string> = {
-  'pre-commit': 'npm run verify:commit\n',
-  'pre-push': 'npm run verify\n',
-  'commit-msg': COMMIT_MSG_HOOK,
-};
+export function hookBody(hook: HuskyHook, selected: IntegrationId[]): string {
+  return hook === 'pre-commit' ? preCommitHook(selected) : 'npm run verify\n';
+}

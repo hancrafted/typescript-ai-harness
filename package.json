@@ -31,6 +31,7 @@
     "build": "tsup",
     "capture": "tsx scripts/capture.ts",
     "self-apply": "tsx scripts/self-apply.ts",
+    "skills:refresh": "tsx scripts/refresh-skills.ts",
     "smoke": "tsx scripts/smoke.ts",
     "smoke-apply": "tsx scripts/smoke-apply.ts",
     "e2e": "tsx scripts/e2e.ts",

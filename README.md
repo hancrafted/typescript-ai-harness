@@ -61,6 +61,7 @@ the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you d
 | **markdown-harness** — frontmatter governance for agent-maintained docs | A root `markdown-harness.config.yaml` (written once) for `docs/decision-records/`, `docs/agents/`, `.archgate/adrs/` and `GLOSSARY.md`, + the `check:docs` script, joined into `verify` and `verify:commit`. Other paths stay ungoverned. |
 | **agent docs** — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels | The `docs/agents/*` docs the engineering skills read (issue tracker, triage labels, domain, voice grilling; rewritten on every run), a managed block in `AGENTS.md` (rules + the decision-records and glossary override; your text around it stays), a `CLAUDE.md` that imports `AGENTS.md` (written once), `CODING_STANDARDS.md` listing the installed harness ADRs (with archgate), and the triage + `wayfinder:*` labels created with `gh`. When `gh` cannot reach the tracker, the summary prints the `gh label create` commands. |
 | **husky** — git hooks + commit verification | Git hooks + the `verify` / `verify:commit` scripts |
+| **skills** — curated agent skills, drive set up | A commit-pinned `skills-lock.json` restored into `.agents/skills` (`commit`, `to-review`, `cleanup`, `drive`, `learnings`, `markdown-harness` and the stable Matt Pocock set; the Matt Pocock plugin is not enabled), `yaml` as a dev dependency, `.worktrees/` and `.scratch/` in `.gitignore`, `docs/drive/*` from `drive setup`, and `.husky/commit-msg` from the `commit` skill's `setup-husky`. Needs network access and `sh` (Git Bash on Windows). |
 | **trivy** — vulnerability scanning (CI) | A `.github/workflows/security.yml` Trivy scan (PR + weekly) |
 
 ### 3. Answer each integration's sub-options
@@ -70,7 +71,7 @@ Selected integrations then prompt you, one after another:
 - **archgate** — which optional ADR packs to add. The core pack (`HADR`, `HCODE`, `HDEP`, `HTEST`) is always installed; the module-structure pack `HMOD` is off by default.
 - **oxlint** — a pre-checked multiselect of five clean-code rules — `complexity`, `max-lines-per-function`, `max-params`, `max-depth`, `max-lines`. <kbd>Enter</kbd> accepts all; deselect any you don't want. Type-aware rules run through `oxlint --type-aware` (once, in `verify`); lint-staged runs oxlint without them.
 - **oxfmt** — no sub-options. Import sorting is always on.
-- **husky** — which hooks to install: **pre-commit** and **pre-push** are on by default; **commit-msg** (a minimal Conventional Commits header check) is off by default.
+- **husky** — which hooks to install: **pre-commit** and **pre-push** are on by default. The `commit-msg` hook belongs to the `commit` skill (see **skills**).
 
 ### 4. Review the plan and confirm
 

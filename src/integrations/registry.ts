@@ -7,6 +7,7 @@ import { knip } from './knip';
 import { markdownHarness } from './markdown-harness';
 import { oxfmt } from './oxfmt';
 import { oxlint } from './oxlint';
+import { skills } from './skills';
 import { trivy } from './trivy';
 import { vitest } from './vitest';
 
@@ -18,7 +19,8 @@ import { vitest } from './vitest';
  * no run-command, so their position is free; knip sits with the code-quality
  * checks, markdown-harness adds a
  * script only, agent-docs writes docs and asks the tracker for labels, and trivy (CI-only) trails at the end. Adding an Integration = new
- * folder + one line here.
+ * folder + one line here. skills follows husky: its commands need the husky
+ * folder (`npx husky`) and run drive's setup and the commit gate after it.
  */
 export const registry: Integration[] = [
   archgate,
@@ -30,5 +32,6 @@ export const registry: Integration[] = [
   markdownHarness,
   agentDocs,
   husky,
+  skills,
   trivy,
 ];

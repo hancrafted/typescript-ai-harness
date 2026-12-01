@@ -21,6 +21,7 @@ export type IntegrationId =
   | 'fallow'
   | 'markdown-harness'
   | 'agent-docs'
+  | 'skills'
   | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
@@ -49,6 +50,10 @@ export type Action =
   | { kind: 'managedBlock'; path: string; body: string; comment: 'html' | 'hash'; name?: string }
   | { kind: 'installDeps'; dev: string[] }
   | { kind: 'runCommand'; command: string; args: string[] }
+  // Rewrite CRLF to LF in every text file below Target-relative `dir`. Runs in order with the
+  // commands: a Windows checkout of a downloaded skill can carry CRLF, which breaks the skill's
+  // own frontmatter parsing and shell scripts. Binary files (with a NUL byte) are left alone.
+  | { kind: 'normalizeLineEndings'; dir: string }
   // Copy a bundled-asset (sub)tree into the Target (ADR-0010 §5). `from` is an
   // absolute path into the CLI's captured bundle (the plan resolves it, #47/#48);
   // `to` is Target-relative. Tool-owned: overwritten on every run (ADR-0010 §4).
@@ -106,7 +111,8 @@ export type OxfmtChoice = Record<string, never>;
 /** vitest has no sub-options in the MVP. */
 export type VitestChoice = Record<string, never>;
 
-export type HuskyHook = 'commit-msg' | 'pre-commit' | 'pre-push';
+/** The commit skill's `setup-husky` owns `.husky/commit-msg`, so it is not a choice here. */
+export type HuskyHook = 'pre-commit' | 'pre-push';
 export interface HuskyChoice {
   hooks: HuskyHook[];
 }
@@ -123,6 +129,9 @@ export type MarkdownHarnessChoice = Record<string, never>;
 /** agent-docs has no sub-options: the docs/agents templates and the tracker labels are fixed (#99). */
 export type AgentDocsChoice = Record<string, never>;
 
+/** skills has no sub-options: the curated lock is fixed (#100). */
+export type SkillsChoice = Record<string, never>;
+
 /** trivy has no sub-options in the MVP. */
 export type TrivyChoice = Record<string, never>;
 
@@ -136,6 +145,7 @@ export type SubChoice =
   | FallowChoice
   | MarkdownHarnessChoice
   | AgentDocsChoice
+  | SkillsChoice
   | TrivyChoice
   | undefined;
 
@@ -154,6 +164,7 @@ export interface Answers {
   fallow?: FallowChoice;
   'markdown-harness'?: MarkdownHarnessChoice;
   'agent-docs'?: AgentDocsChoice;
+  skills?: SkillsChoice;
   trivy?: TrivyChoice;
 }
 

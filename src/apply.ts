@@ -4,6 +4,7 @@ import { appendMissingLines } from './append-lines';
 import { isInsideGitWorkTree } from './git';
 import { mergeJsonText } from './json-merge';
 import { ensureLabels, type LabelTracker } from './labels';
+import { normalizeLineEndings } from './line-endings';
 import { applyManagedBlock } from './managed-block';
 import { retiredAdrFiles } from './manifest';
 import { ensurePackageJson, mergePackageJson } from './package-json';
@@ -195,9 +196,14 @@ function noticeStep(actions: Action[], ctx: Resolved): void {
 }
 
 async function commandStep(actions: Action[], ctx: Resolved): Promise<void> {
-  for (const action of ofKind(actions, 'runCommand')) {
-    ctx.log(`run    ${action.command} ${action.args.join(' ')}`);
-    if (!ctx.dryRun) await ctx.exec(action.command, action.args, { cwd: ctx.cwd });
+  for (const action of actions) {
+    if (action.kind === 'runCommand') {
+      ctx.log(`run    ${action.command} ${action.args.join(' ')}`);
+      if (!ctx.dryRun) await ctx.exec(action.command, action.args, { cwd: ctx.cwd });
+    } else if (action.kind === 'normalizeLineEndings') {
+      ctx.log(`eol    ${action.dir} (CRLF to LF)`);
+      if (!ctx.dryRun) normalizeLineEndings(join(ctx.cwd, action.dir));
+    }
   }
 }
 

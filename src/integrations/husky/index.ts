@@ -1,10 +1,9 @@
 import { multiselect } from '@clack/prompts';
 import { orExit } from '../../prompt-util';
 import type { Action, HuskyChoice, HuskyHook, Integration } from '../../types';
-import { HOOK_BODY, lintStagedConfig, verifyCommitScript, verifyScript } from './template';
+import { hookBody, lintStagedConfig, verifyCommitScript, verifyScript } from './template';
 
 const HOOK_OPTIONS: { value: HuskyHook; label: string; hint: string }[] = [
-  { value: 'commit-msg', label: 'commit-msg', hint: 'conventional-commit header check' },
   { value: 'pre-commit', label: 'pre-commit', hint: 'verify:commit — autofix staged + full-repo correctness' },
   { value: 'pre-push', label: 'pre-push', hint: 'verify — full-repo checks, no mutation' },
 ];
@@ -51,7 +50,12 @@ export const husky: Integration = {
       { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(ctx.selected), overwrite: true },
     ];
     for (const hook of hooks) {
-      actions.push({ kind: 'writeFile', path: `.husky/${hook}`, contents: HOOK_BODY[hook], overwrite: true });
+      actions.push({
+        kind: 'writeFile',
+        path: `.husky/${hook}`,
+        contents: hookBody(hook, ctx.selected),
+        overwrite: true,
+      });
     }
     actions.push({ kind: 'runCommand', command: 'npx', args: ['husky'] });
     return actions;
