@@ -79,11 +79,10 @@ describe('success cases', () => {
   describe('run — materialized files', () => {
     it('writes each tool-owned config with the chosen sub-options injected', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
-
       // ACT
-      const oxlintConfig = JSON.parse(read('.oxlintrc.json'));
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const oxlintConfig = JSON.parse(read('.oxlintrc.json'));
       expect(oxlintConfig.rules.complexity).toEqual(['error', { max: 7 }]);
       expect(oxlintConfig.rules['max-lines-per-function']).toEqual(['error', { max: 30 }]);
 
@@ -107,10 +106,10 @@ describe('success cases', () => {
   describe('run — cross-Integration composition', () => {
     it('calls the verify subcommand from the scripts and the hooks, with no verify source in the Target', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
       // ACT
-      const { scripts } = readPkg();
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const { scripts } = readPkg();
       expect(scripts.verify).toBe('typescript-ai-harness verify verify');
       expect(scripts['verify:quick']).toBe('typescript-ai-harness verify quick');
       expect(scripts['verify:commit']).toBe('typescript-ai-harness verify commit');
@@ -133,10 +132,10 @@ describe('success cases', () => {
 
     it('falls back to lint-staged and tsc in the hooks when verify is not selected', async () => {
       // ARRANGE
-      await run({ integrations: ['husky'], husky: { hooks: ['pre-commit', 'pre-push'] } }, { cwd, exec });
       // ACT
-      const actual = read('.husky/pre-commit');
+      await run({ integrations: ['husky'], husky: { hooks: ['pre-commit', 'pre-push'] } }, { cwd, exec });
       // ASSERT
+      const actual = read('.husky/pre-commit');
       expect(actual).toBe('# harness:begin checks\nnpx lint-staged\n# harness:end checks\n');
       expect(read('.husky/pre-push')).toBe('# harness:begin checks\nnpx tsc --noEmit\n# harness:end checks\n');
       expect(readPkg().scripts.verify).toBeUndefined();
@@ -144,10 +143,10 @@ describe('success cases', () => {
 
     it('lint-staged runs oxfmt and non-type-aware oxlint only', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
       // ACT
-      const staged = JSON.stringify(JSON.parse(read('.lintstagedrc.json')));
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const staged = JSON.stringify(JSON.parse(read('.lintstagedrc.json')));
       expect(staged).toContain('oxlint --fix --no-error-on-unmatched-pattern');
       expect(staged).toContain('oxfmt --write');
       expect(staged).not.toContain('--type-aware');
@@ -157,10 +156,10 @@ describe('success cases', () => {
   describe('run — knip integration', () => {
     it('installs knip, writes knip.json, adds the script, ', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
       // ACT
-      const actual = npmInstall()?.args;
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const actual = npmInstall()?.args;
       expect(actual).toContain('knip');
       expect(readPkg().scripts.knip).toBe('knip');
       const config = JSON.parse(read('knip.json'));
@@ -171,10 +170,10 @@ describe('success cases', () => {
 
     it('omits the archgate entry point when archgate is not selected', async () => {
       // ARRANGE
-      await run({ integrations: ['knip'], knip: {} }, { cwd, exec });
       // ACT
-      const config = JSON.parse(read('knip.json'));
+      await run({ integrations: ['knip'], knip: {} }, { cwd, exec });
       // ASSERT
+      const config = JSON.parse(read('knip.json'));
       expect(config.entry).toBeUndefined();
       expect(config.project).toEqual(['src/**/*.ts', '*.ts']);
     });
@@ -183,10 +182,10 @@ describe('success cases', () => {
   describe('run — fallow integration', () => {
     it('installs fallow, writes its config, ignores its cache, ', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
       // ACT
-      const actual = npmInstall()?.args;
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const actual = npmInstall()?.args;
       expect(actual).toContain('fallow@3.51.0');
       expect(readPkg().scripts.boundaries).toBe('fallow dead-code');
       expect(read('.gitignore')).toContain('.fallow/');
@@ -198,10 +197,10 @@ describe('success cases', () => {
 
     it('adds the HMOD rule pack and the classifier pass when the hmod pack is selected', async () => {
       // ARRANGE
-      await run({ ...FULL, archgate: { packs: ['hmod'] } }, { cwd, exec });
       // ACT
-      const actual = readPkg().scripts.boundaries;
+      await run({ ...FULL, archgate: { packs: ['hmod'] } }, { cwd, exec });
       // ASSERT
+      const actual = readPkg().scripts.boundaries;
       expect(actual).toBe('fallow dead-code && fallow dead-code --config .fallowrc.classifiers.json');
       expect(JSON.parse(read('.fallowrc.json')).rulePacks).toEqual(['./harness-hmod.rulepack.json']);
       expect(has('.fallowrc.classifiers.json')).toBe(true);
@@ -211,10 +210,10 @@ describe('success cases', () => {
   describe('run — trivy integration', () => {
     it('ships the security workflow as a CI-only scan (no dep, no script, not in verify)', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
       // ACT
-      const workflow = read('.github/workflows/security.yml');
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const workflow = read('.github/workflows/security.yml');
       expect(workflow).toContain('aquasecurity/trivy-action');
       expect(workflow).toContain('scan-type: fs');
       expect(npmInstall()?.args).not.toContain('trivy');
@@ -226,10 +225,10 @@ describe('success cases', () => {
   describe('run — oxlint rule injection', () => {
     it('injects only the selected clean-code rules', async () => {
       // ARRANGE
-      await run({ integrations: ['oxlint'], oxlint: { rules: ['complexity', 'max-depth'] } }, { cwd, exec });
       // ACT
-      const { rules } = JSON.parse(read('.oxlintrc.json'));
+      await run({ integrations: ['oxlint'], oxlint: { rules: ['complexity', 'max-depth'] } }, { cwd, exec });
       // ASSERT
+      const { rules } = JSON.parse(read('.oxlintrc.json'));
       expect(rules.complexity).toEqual(['error', { max: 7 }]);
       expect(rules['max-depth']).toEqual(['error', { max: 3 }]);
       expect(rules['max-params']).toBeUndefined();
@@ -240,10 +239,10 @@ describe('success cases', () => {
   describe('run — every tool config excludes agent and worktree folders', () => {
     it.each(['.agents/**', '.claude/**', '.worktrees/**'])('excludes %s', async (glob) => {
       // ARRANGE
-      await run(FULL, { cwd, exec, yes: true });
       // ACT
-      const actual = JSON.parse(read('.oxlintrc.json')).ignorePatterns;
+      await run(FULL, { cwd, exec, yes: true });
       // ASSERT
+      const actual = JSON.parse(read('.oxlintrc.json')).ignorePatterns;
       expect(actual).toContain(glob);
       expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain(glob);
       expect(JSON.parse(read('knip.json')).ignore).toContain(glob);
@@ -252,10 +251,10 @@ describe('success cases', () => {
 
     it('tells knip to ignore dependencies only skills use', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec, yes: true });
       // ACT
-      const actual = JSON.parse(read('knip.json')).ignoreDependencies;
+      await run(FULL, { cwd, exec, yes: true });
       // ASSERT
+      const actual = JSON.parse(read('knip.json')).ignoreDependencies;
       expect(actual).toContain('yaml');
     });
   });
@@ -290,9 +289,8 @@ describe('success cases', () => {
 
     it('installs the core pack, the manifest and rules.d.ts, and no optional pack by default', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec, yes });
-
       // ACT
+      await run(FULL, { cwd, exec, yes });
       // ASSERT
       for (const stem of CORE) {
         expect(has(`.archgate/adrs/${stem}.md`)).toBe(true);
@@ -312,11 +310,10 @@ describe('success cases', () => {
 
     it('registers the core H* domains and the detected base branch in .archgate/config.json', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec, yes });
-
       // ACT
-      const actual = JSON.parse(read('.archgate/config.json'));
+      await run(FULL, { cwd, exec, yes });
       // ASSERT
+      const actual = JSON.parse(read('.archgate/config.json'));
       expect(actual).toEqual({
         domains: { 'harness-adr': 'HADR', 'harness-code': 'HCODE', 'harness-dep': 'HDEP', 'harness-test': 'HTEST' },
         baseBranch: 'origin/main',
@@ -325,11 +322,10 @@ describe('success cases', () => {
 
     it('links each ADR with paths: into .claude/rules/ as a REAL relative symlink', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec, yes });
-
       // ACT
-      const link = join(cwd, '.claude/rules/hadr-001-adr-content.md');
+      await run(FULL, { cwd, exec, yes });
       // ASSERT
+      const link = join(cwd, '.claude/rules/hadr-001-adr-content.md');
       expect(lstatSync(link).isSymbolicLink()).toBe(true);
       expect(readlinkSync(link)).toBe('../../.archgate/adrs/HADR-001-adr-content.md');
       expect(readFileSync(link, 'utf8')).toBe(read('.archgate/adrs/HADR-001-adr-content.md'));
@@ -342,11 +338,10 @@ describe('success cases', () => {
 
     it('oxfmt skips the tool-owned rules code, and no personal Claude settings are written', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec, yes });
-
       // ACT
-      const actual = has('.claude/settings.local.json');
+      await run(FULL, { cwd, exec, yes });
       // ASSERT
+      const actual = has('.claude/settings.local.json');
       expect(actual).toBe(false);
       expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain('.archgate/**/*.ts');
       expect(has('.archgate/lint')).toBe(false);
@@ -356,11 +351,10 @@ describe('success cases', () => {
   describe('run — archgate optional packs', () => {
     it('installs the HMOD pack and registers its domain when chosen', async () => {
       // ARRANGE
-      await run({ ...FULL, archgate: { packs: ['hmod'] } }, { cwd, exec, yes: true });
-
       // ACT
-      const actual = has('.archgate/adrs/HMOD-004-pure-classifier.rules.ts');
+      await run({ ...FULL, archgate: { packs: ['hmod'] } }, { cwd, exec, yes: true });
       // ASSERT
+      const actual = has('.archgate/adrs/HMOD-004-pure-classifier.rules.ts');
       expect(actual).toBe(true);
       expect(lstatSync(join(cwd, '.claude/rules/hmod-004-pure-classifier.md')).isSymbolicLink()).toBe(true);
       expect(JSON.parse(read('.archgate/config.json')).domains['harness-module']).toBe('HMOD');
@@ -388,10 +382,10 @@ describe('success cases', () => {
   describe('run — archgate not selected', () => {
     it('writes no .archgate/ folder', async () => {
       // ARRANGE
-      await run({ integrations: ['vitest'], vitest: {} }, { cwd, exec, yes: true });
       // ACT
-      const actual = has('.archgate');
+      await run({ integrations: ['vitest'], vitest: {} }, { cwd, exec, yes: true });
       // ASSERT
+      const actual = has('.archgate');
       expect(actual).toBe(false);
     });
   });
@@ -430,10 +424,10 @@ describe('success cases', () => {
 
     it('writes engines.node and an .nvmrc', async () => {
       // ARRANGE
-      await run(FOUNDATION, { cwd, exec, detect });
       // ACT
-      const actual = JSON.parse(read('package.json')).engines.node;
+      await run(FOUNDATION, { cwd, exec, detect });
       // ASSERT
+      const actual = JSON.parse(read('package.json')).engines.node;
       expect(actual).toBe('>=24 <25 || >=26');
       expect(read('.nvmrc')).toBe('24\n');
     });
@@ -493,12 +487,10 @@ describe('edge cases', () => {
           scripts: { start: 'node server.js' },
         }),
       );
-
-      await run(FULL, { cwd, exec });
       // ACT
-      const pkg = readPkg();
-
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const pkg = readPkg();
       expect(pkg.name).toBe('my-project');
       expect(pkg.version).toBe('1.2.3');
       expect(pkg.dependencies).toEqual({ left: '^1.0.0' });
@@ -512,26 +504,33 @@ describe('edge cases', () => {
 
     it('auto-inits a minimal package.json when none exists', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
       // ACT
-      const pkg = readPkg();
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const pkg = readPkg();
       expect(pkg.name).toBe(basename(cwd));
       expect(pkg.scripts.verify).toBeDefined();
     });
   });
 
   describe('run — cross-Integration composition', () => {
-    it('excludes the tool-owned archgate code from oxfmt only when archgate is selected', async () => {
+    it('excludes the tool-owned archgate code from oxfmt when archgate is selected', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
       // ACT
-      const actual = JSON.parse(read('.oxfmtrc.json')).ignorePatterns;
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const actual = JSON.parse(read('.oxfmtrc.json')).ignorePatterns;
       expect(actual).toContain('.archgate/**/*.ts');
-      rmSync(join(cwd, '.oxfmtrc.json'));
-      await run({ integrations: ['oxfmt'], oxfmt: {} }, { cwd, exec });
-      expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).not.toContain('.archgate/**/*.ts');
+    });
+
+    it('keeps the tool-owned archgate code in oxfmt when archgate is not selected', async () => {
+      // ARRANGE
+      const answers: Answers = { integrations: ['oxfmt'], oxfmt: {} };
+      // ACT
+      await run(answers, { cwd, exec });
+      // ASSERT
+      const actual = JSON.parse(read('.oxfmtrc.json')).ignorePatterns;
+      expect(actual).not.toContain('.archgate/**/*.ts');
     });
   });
 
@@ -539,10 +538,10 @@ describe('edge cases', () => {
     it('builds the zones from the zoneGlobs the Target already holds', async () => {
       // ARRANGE
       const zoneGlobs = { shared: { globs: ['src/shared/**'] }, app: { globs: ['src/app/**'], allow: ['shared'] } };
-      await run(FULL, { cwd, exec, detect: async (dir) => ({ ...(await greenfield(dir)), zoneGlobs }) });
       // ACT
-      const { zones, rules } = JSON.parse(read('.fallowrc.json')).boundaries;
+      await run(FULL, { cwd, exec, detect: async (dir) => ({ ...(await greenfield(dir)), zoneGlobs }) });
       // ASSERT
+      const { zones, rules } = JSON.parse(read('.fallowrc.json')).boundaries;
       expect(zones.map((zone: { name: string }) => zone.name)).toEqual(['tests', 'shared', 'app']);
       expect(rules).toContainEqual(expect.objectContaining({ from: 'shared', allow: ['shared'] }));
       expect(rules).toContainEqual(expect.objectContaining({ from: 'app', allow: ['app', 'shared'] }));
@@ -552,10 +551,10 @@ describe('edge cases', () => {
   describe('run — oxlint rule injection', () => {
     it('offers all five clean-code rules by default and installs the type-aware backend', async () => {
       // ARRANGE
-      await run({ integrations: ['oxlint'] }, { cwd, exec });
       // ACT
-      const { rules } = JSON.parse(read('.oxlintrc.json'));
+      await run({ integrations: ['oxlint'] }, { cwd, exec });
       // ASSERT
+      const { rules } = JSON.parse(read('.oxlintrc.json'));
       for (const rule of ['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines']) {
         expect(rules[rule]).toBeDefined();
       }
@@ -567,10 +566,11 @@ describe('edge cases', () => {
   describe('run — removed integrations', () => {
     it('leaves no ESLint or Prettier file, dependency or script behind', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec, yes: true });
+      const removed = ['eslint.config.mjs', '.prettierrc.json', '.prettierignore'];
       // ACT
+      await run(FULL, { cwd, exec, yes: true });
       // ASSERT
-      for (const file of ['eslint.config.mjs', '.prettierrc.json', '.prettierignore']) expect(has(file)).toBe(false);
+      for (const file of removed) expect(has(file)).toBe(false);
       const everything = JSON.stringify([npmInstall()?.args, readPkg().scripts]);
       expect(everything).not.toMatch(/eslint|prettier/);
     });
@@ -585,22 +585,22 @@ describe('edge cases', () => {
 
     it('installs TypeScript 7 in a project without an API-dependent tool', async () => {
       // ARRANGE
-      await run({ integrations: ['vitest'] }, { cwd, exec });
       // ACT
-      const actual = typescriptSpec();
+      await run({ integrations: ['vitest'] }, { cwd, exec });
       // ASSERT
+      const actual = typescriptSpec();
       expect(actual).toBe('typescript@7');
     });
 
     it('never downgrades an installed newer TypeScript', async () => {
       // ARRANGE
+      // ACT
       await run(
         { integrations: [] },
         { cwd, exec, detect: facts({ apiDependentTools: ['next'], typescriptMajor: 7 }) },
       );
-      // ACT
-      const actual = typescriptSpec();
       // ASSERT
+      const actual = typescriptSpec();
       expect(actual).toBeUndefined();
     });
   });
@@ -608,11 +608,10 @@ describe('edge cases', () => {
   describe('run — external commands', () => {
     it('installs pinned archgate and never shells out to `archgate init` (v4 direct-write)', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec });
-
       // ACT
-      const install = npmInstall();
+      await run(FULL, { cwd, exec });
       // ASSERT
+      const install = npmInstall();
       expect(install?.args).toEqual(expect.arrayContaining(['install', '--save-dev']));
       for (const dep of ['typescript@7', 'oxlint', 'oxfmt', 'vitest', 'husky', 'lint-staged']) {
         expect(install?.args).toContain(dep);
@@ -693,11 +692,10 @@ describe('edge cases', () => {
       const cfg = JSON.stringify({ domains: { security: 'SEC' }, baseBranch: 'origin/develop', custom: 1 }, null, 2);
       writeFileSync(join(cwd, '.archgate/config.json'), cfg);
       writeFileSync(join(cwd, '.archgate/adrs/HADR-001-adr-content.md'), 'CLOBBERED');
-
-      await run(FULL, { cwd, exec, yes: true });
       // ACT
-      const merged = JSON.parse(read('.archgate/config.json'));
+      await run(FULL, { cwd, exec, yes: true });
       // ASSERT
+      const merged = JSON.parse(read('.archgate/config.json'));
       expect(merged.domains.security).toBe('SEC');
       expect(merged.domains['harness-adr']).toBe('HADR');
       expect(merged.custom).toBe(1);
@@ -710,23 +708,30 @@ describe('edge cases', () => {
 
     const detect = async () => ({ ...(await greenfield(cwd)), defaultBranch: 'trunk' });
 
-    it('seeds harness.config.json from detected facts and never overwrites it', async () => {
+    it('seeds harness.config.json from detected facts', async () => {
       // ARRANGE
-      await run(FOUNDATION, { cwd, exec, detect });
       // ACT
-      const actual = JSON.parse(read('harness.config.json')).baseBranch;
-      // ASSERT
-      expect(actual).toBe('trunk');
-      writeFileSync(join(cwd, 'harness.config.json'), '{"baseBranch":"mine"}');
       await run(FOUNDATION, { cwd, exec, detect });
-      expect(read('harness.config.json')).toBe('{"baseBranch":"mine"}');
+      // ASSERT
+      const actual = JSON.parse(read('harness.config.json')).baseBranch;
+      expect(actual).toBe('trunk');
+    });
+
+    it('never overwrites harness.config.json on a later run', async () => {
+      // ARRANGE
+      const mine = '{"baseBranch":"mine"}';
+      writeFileSync(join(cwd, 'harness.config.json'), mine);
+      // ACT
+      await run(FOUNDATION, { cwd, exec, detect });
+      // ASSERT
+      expect(read('harness.config.json')).toBe(mine);
     });
 
     it('generates npm scripts without POSIX shell code', async () => {
       // ARRANGE
-      await run(FULL, { cwd, exec, detect });
-      // ACT
       const posix = /\$|`|;|\|\||[^|]\|[^|]|[<>]|^\s*[A-Z_]+=|\b(rm|cp|mv|cat|export|sh|bash|test)\b/;
+      // ACT
+      await run(FULL, { cwd, exec, detect });
       // ASSERT
       for (const [name, script] of Object.entries(readPkg().scripts)) {
         expect(script, `script ${name}`).not.toMatch(posix);

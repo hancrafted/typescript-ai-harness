@@ -123,10 +123,11 @@ describe('success cases', () => {
   describe('push plan slow lane', () => {
     it('limits the slow lane to the changes since the merge-base', () => {
       // ARRANGE
-      const { plan } = planFor('push', config, { paths: ['src/a.ts'], mergeBase: 'abc123' });
+      const changes = { paths: ['src/a.ts'], mergeBase: 'abc123' };
       // ACT
-      const slow = plan.phases.flat().find((step) => step.name === 'slow');
+      const { plan } = planFor('push', config, changes);
       // ASSERT
+      const slow = plan.phases.flat().find((step) => step.name === 'slow');
       expect(slow?.args).toEqual([
         'run',
         '--config',
@@ -220,10 +221,11 @@ describe('edge cases', () => {
   describe('push plan slow lane', () => {
     it('keeps the mutation lane as an advisory Step that needs a test:mutation script and its own lock', () => {
       // ARRANGE
-      const { plan } = planFor('push', config, { paths: ['src/a.ts'], mergeBase: 'abc' });
+      const changes = { paths: ['src/a.ts'], mergeBase: 'abc' };
       // ACT
-      const mutation = plan.phases.flat().find((step) => step.lane === 'mutation');
+      const { plan } = planFor('push', config, changes);
       // ASSERT
+      const mutation = plan.phases.flat().find((step) => step.lane === 'mutation');
       expect(mutation?.requires).toEqual({ script: 'test:mutation' });
       expect(mutation?.testLock).toBeUndefined();
       expect(mutation?.showOutput).toBe(true);

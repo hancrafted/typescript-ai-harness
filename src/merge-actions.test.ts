@@ -34,10 +34,10 @@ describe('success cases', () => {
   describe('mergeJson', () => {
     it('creates the file when absent', async () => {
       // ARRANGE
-      await go([{ kind: 'mergeJson', path: '.claude/settings.json', patch: { agent: 'a' } }]);
       // ACT
-      const actual = JSON.parse(read('.claude/settings.json'));
+      await go([{ kind: 'mergeJson', path: '.claude/settings.json', patch: { agent: 'a' } }]);
       // ASSERT
+      const actual = JSON.parse(read('.claude/settings.json'));
       expect(actual).toEqual({ agent: 'a' });
     });
 
@@ -56,10 +56,10 @@ describe('success cases', () => {
 
     it('merges engines into package.json without losing other fields', async () => {
       // ARRANGE
-      await go([{ kind: 'mergeJson', path: 'package.json', patch: { engines: { node: '>=24' } } }]);
       // ACT
-      const actual = JSON.parse(read('package.json'));
+      await go([{ kind: 'mergeJson', path: 'package.json', patch: { engines: { node: '>=24' } } }]);
       // ASSERT
+      const actual = JSON.parse(read('package.json'));
       expect(actual).toEqual({ name: 'x', engines: { node: '>=24' } });
     });
   });
@@ -74,10 +74,10 @@ describe('success cases', () => {
 
     it('creates the file with the block', async () => {
       // ARRANGE
-      await go([block('rules')]);
       // ACT
-      const actual = read('AGENTS.md');
+      await go([block('rules')]);
       // ASSERT
+      const actual = read('AGENTS.md');
       expect(actual).toBe('<!-- harness:begin -->\n\nrules\n\n<!-- harness:end -->\n');
     });
 
@@ -102,10 +102,10 @@ describe('success cases', () => {
 
     it('uses hash markers for hook and ini files', async () => {
       // ARRANGE
-      await go([{ kind: 'managedBlock', path: '.husky/pre-push', body: 'npm run verify', comment: 'hash' }]);
       // ACT
-      const actual = read('.husky/pre-push');
+      await go([{ kind: 'managedBlock', path: '.husky/pre-push', body: 'npm run verify', comment: 'hash' }]);
       // ASSERT
+      const actual = read('.husky/pre-push');
       expect(actual).toBe('# harness:begin\nnpm run verify\n# harness:end\n');
     });
   });
@@ -141,6 +141,7 @@ describe('edge cases', () => {
   describe('merge Actions', () => {
     it('writes nothing on dry run', async () => {
       // ARRANGE
+      // ACT
       await go(
         [
           { kind: 'mergeJson', path: 's.json', patch: { a: 1 } },
@@ -148,9 +149,8 @@ describe('edge cases', () => {
         ],
         true,
       );
-      // ACT
-      const actual = existsSync(join(cwd, 's.json'));
       // ASSERT
+      const actual = existsSync(join(cwd, 's.json'));
       expect(actual).toBe(false);
       expect(existsSync(join(cwd, 'AGENTS.md'))).toBe(false);
     });

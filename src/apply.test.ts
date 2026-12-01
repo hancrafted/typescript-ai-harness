@@ -89,12 +89,10 @@ describe('success cases', () => {
     it('creates a REAL relative symlink, not a copied file', async () => {
       // ARRANGE
       seedCanonical();
-
-      await run([linkAction]);
-
       // ACT
-      const link = abs('.claude/rules/GEN-001.md');
+      await run([linkAction]);
       // ASSERT
+      const link = abs('.claude/rules/GEN-001.md');
       expect(lstatSync(link).isSymbolicLink()).toBe(true);
       expect(readlinkSync(link)).toBe('../../.archgate/adrs/GEN-001.md');
       expect(readFileSync(link, 'utf8')).toBe('# canonical');
@@ -117,21 +115,19 @@ describe('success cases', () => {
   describe('apply — ensureGitRepo', () => {
     it('inits a git repo when the Target is not inside one (archgate needs a work tree)', async () => {
       // ARRANGE
-      await run([]);
-
       // ACT
-      const actual = exec;
+      await run([]);
       // ASSERT
+      const actual = exec;
       expect(actual).toHaveBeenCalledWith('git', ['init', '--quiet'], { cwd });
     });
 
     it('does not init under --dry-run — it only previews the intent', async () => {
       // ARRANGE
-      await run([], true);
-
       // ACT
-      const actual = exec;
+      await run([], true);
       // ASSERT
+      const actual = exec;
       expect(actual).not.toHaveBeenCalled();
       expect(existsSync(abs('.git'))).toBe(false);
     });

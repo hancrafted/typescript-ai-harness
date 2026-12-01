@@ -197,10 +197,10 @@ describe('success cases', () => {
 
     it('decides the build job from the build script at run time, with Node and no shell', async () => {
       // ARRANGE
-      const { ci } = await generate(FULL);
       // ACT
-      const detect = ci.jobs.static?.steps.find((step) => step.run?.includes('scripts'));
+      const { ci } = await generate(FULL);
       // ASSERT
+      const detect = ci.jobs.static?.steps.find((step) => step.run?.includes('scripts'));
       expect(detect?.shell).toBe('node {0}');
       expect(detect?.run).toContain("hasOwn(scripts, 'build')");
       expect(ci.jobs.build?.if).toBe("needs.static.outputs.build == 'true'");
@@ -250,37 +250,41 @@ describe('failure cases', () => {
     ])('reports a ci.yml edit that drops %s', async (_what, edit, problem) => {
       // ARRANGE
       const { ci } = await generate(FULL);
-      // ACT
       edit(ci);
+      // ACT
+      const problems = ciProblems(ci);
       // ASSERT
-      expect(ciProblems(ci)).toContain(problem);
+      expect(problems).toContain(problem);
     });
 
     it('reports a nightly.yml edit that drops the mutation gate flag', async () => {
       // ARRANGE
       const { nightly } = await generate(FULL);
-      // ACT
       nightly.jobs.mutation.steps = nightly.jobs.mutation.steps.filter((s) => !s.run?.includes('--gate'));
+      // ACT
+      const problems = mutationProblems(nightly);
       // ASSERT
-      expect(mutationProblems(nightly)).toContain('the mutation gate runs over the whole codebase');
+      expect(problems).toContain('the mutation gate runs over the whole codebase');
     });
 
     it('reports a nightly.yml edit that drops the issue filing', async () => {
       // ARRANGE
       const { nightly } = await generate(FULL);
-      // ACT
       delete nightly.jobs.report;
+      // ACT
+      const problems = nightlyProblems(nightly);
       // ASSERT
-      expect(nightlyProblems(nightly)).toContain('report files an issue');
+      expect(problems).toContain('report files an issue');
     });
 
     it('reports a step written as POSIX shell', async () => {
       // ARRANGE
       const { ci } = await generate(FULL);
-      // ACT
       ci.jobs.unit.steps.push({ name: 'sh', run: 'test -f a && echo "$HOME"' });
+      // ACT
+      const problems = shellProblems(ci);
       // ASSERT
-      expect(shellProblems(ci)).toHaveLength(1);
+      expect(problems).toHaveLength(1);
     });
   });
 });
