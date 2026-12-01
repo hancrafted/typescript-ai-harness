@@ -22,6 +22,7 @@ export type IntegrationId =
   | 'fallow'
   | 'markdown-harness'
   | 'agent-docs'
+  | 'claude-settings'
   | 'skills'
   | 'trivy';
 
@@ -133,6 +134,9 @@ export type MarkdownHarnessChoice = Record<string, never>;
 /** agent-docs has no sub-options: the docs/agents templates and the tracker labels are fixed (#99). */
 export type AgentDocsChoice = Record<string, never>;
 
+/** claude-settings has no sub-options: the team defaults are fixed (#101). */
+export type ClaudeSettingsChoice = Record<string, never>;
+
 /** skills has no sub-options: the curated lock is fixed (#100). */
 export type SkillsChoice = Record<string, never>;
 
@@ -150,6 +154,7 @@ export type SubChoice =
   | FallowChoice
   | MarkdownHarnessChoice
   | AgentDocsChoice
+  | ClaudeSettingsChoice
   | SkillsChoice
   | TrivyChoice
   | undefined;
@@ -170,6 +175,7 @@ export interface Answers {
   fallow?: FallowChoice;
   'markdown-harness'?: MarkdownHarnessChoice;
   'agent-docs'?: AgentDocsChoice;
+  'claude-settings'?: ClaudeSettingsChoice;
   skills?: SkillsChoice;
   trivy?: TrivyChoice;
 }

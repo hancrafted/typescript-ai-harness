@@ -375,10 +375,10 @@ describe.each([
     expect(linked.sort()).toEqual(scoped.map((f) => f.toLowerCase()).sort());
   });
 
-  it('seeds Claude settings write-if-absent, and oxfmt skips the tool-owned rules code', async () => {
+  it('oxfmt skips the tool-owned rules code, and no personal Claude settings are written', async () => {
     await run(FULL, { cwd, exec, yes });
 
-    expect(JSON.parse(read('.claude/settings.local.json')).agent).toBe('archgate:developer');
+    expect(has('.claude/settings.local.json')).toBe(false);
     expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain('.archgate/**/*.ts');
     expect(has('.archgate/lint')).toBe(false);
   });
@@ -449,10 +449,9 @@ describe('run — archgate retires dropped harness ADRs', () => {
 });
 
 describe('run — archgate not selected', () => {
-  it('writes no .archgate/ or Claude settings', async () => {
+  it('writes no .archgate/ folder', async () => {
     await run({ integrations: ['vitest'], vitest: {} }, { cwd, exec, yes: true });
     expect(has('.archgate')).toBe(false);
-    expect(has('.claude/settings.local.json')).toBe(false);
   });
 });
 
@@ -467,7 +466,6 @@ describe('run — dry run', () => {
     expect(has('package.json')).toBe(false);
     expect(has('.oxlintrc.json')).toBe(false);
     expect(has('.archgate/config.json')).toBe(false);
-    expect(has('.claude/settings.local.json')).toBe(false); // … and nothing is written to disk
     expect(calls).toHaveLength(0);
   });
 });
@@ -487,9 +485,7 @@ describe('run — idempotency', () => {
     await run(FULL, { cwd, exec, yes: true });
     // The Target project grows its governance workspace after scaffolding.
     const cfg = JSON.stringify({ domains: { security: 'SEC' }, baseBranch: 'origin/develop', custom: 1 }, null, 2);
-    const settings = JSON.stringify({ agent: 'my-own-agent' }, null, 2);
     writeFileSync(join(cwd, '.archgate/config.json'), cfg);
-    writeFileSync(join(cwd, '.claude/settings.local.json'), settings);
     // A hand-edit to a Tool-owned bundle file, to prove the contrast: the seed
     // is left alone while the bundle IS overwritten on the same re-run.
     writeFileSync(join(cwd, '.archgate/adrs/HADR-001-adr-content.md'), 'CLOBBERED');
@@ -499,7 +495,6 @@ describe('run — idempotency', () => {
     expect(merged.domains.security).toBe('SEC'); // a project domain survives the merge
     expect(merged.domains['harness-adr']).toBe('HADR');
     expect(merged.custom).toBe(1);
-    expect(read('.claude/settings.local.json')).toBe(settings); // Seeded: write-once
     expect(read('.archgate/adrs/HADR-001-adr-content.md')).not.toBe('CLOBBERED'); // Tool-owned: overwritten
   });
 });
