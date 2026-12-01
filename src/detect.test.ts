@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { detect } from './detect';
 import { run } from './run';
+import { runGit } from './test-git';
 import type { Exec } from './types';
 
 let cwd: string;
@@ -22,8 +22,7 @@ afterEach(() => {
 });
 
 const git = (...args: string[]): void => {
-  const env = { ...process.env, GIT_DIR: undefined, GIT_WORK_TREE: undefined, GIT_INDEX_FILE: undefined };
-  spawnSync('git', args, { cwd, env, stdio: 'ignore' });
+  runGit(cwd, ...args);
 };
 
 const touch = (relative: string, contents = ''): void => {

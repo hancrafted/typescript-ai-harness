@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { HARNESS_VERSION } from '../harness-config';
-import { gitEnv } from '../verify/git-env';
+import { runGit } from '../test-git';
 import { renderCommand, type RenderIo } from './command';
 import type { RenderReport } from './report';
 
@@ -27,7 +26,7 @@ const touch = (relative: string, contents: string): void => {
 };
 
 const git = (...args: string[]): void => {
-  execFileSync('git', args, { cwd: project, stdio: 'ignore', env: gitEnv() });
+  runGit(project, ...args);
 };
 
 const report = (): RenderReport => JSON.parse(readFileSync(path.join(out, 'report.json'), 'utf8')) as RenderReport;

@@ -1,21 +1,15 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { gitEnv } from './git-env';
+import { runGit } from '../test-git';
 import { currentBranch, detectBaseBranch, gitCommonDir, pushedRefsOf, readChanges } from './git-facts';
 
 let dir: string;
 
-const git = (...args: string[]): string =>
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
-    cwd: dir,
-    encoding: 'utf8',
-    env: gitEnv(),
-  }).trim();
+const git = (...args: string[]): string => runGit(dir, ...args);
 
 const commit = (file: string, message: string): void => {
   mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
