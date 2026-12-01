@@ -10,3 +10,7 @@ dist/
 .claude/instructions-loaded.jsonl
 
 .worktrees/
+.fallow/
+.mutator/
+.vitest/
+.scratch/

@@ -1,1 +1,4 @@
-npm run verify:commit
+# harness:begin drive
+node .agents/skills/drive/scripts/drive.ts guard
+# harness:end drive
+npm run -s verify:commit

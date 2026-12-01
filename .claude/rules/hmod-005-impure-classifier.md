@@ -1,0 +1,1 @@
+../../.archgate/adrs/HMOD-005-impure-classifier.md

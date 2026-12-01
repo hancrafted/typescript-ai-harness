@@ -1,7 +1,7 @@
 {
   "name": "@hancrafted/typescript-ai-harness",
-  "version": "0.1.6",
-  "description": "Interactive CLI to install and update a standard dev-tooling harness (archgate, eslint, prettier, vitest, husky) in any Node/TypeScript project.",
+  "version": "0.2.0",
+  "description": "Interactive CLI that installs a complete agent harness into a greenfield Node/TypeScript project: TypeScript 7, oxlint, oxfmt, Vitest, knip, fallow boundaries and mutation, archgate ADR packs, agent docs, skills, Claude settings, local verify plans and GitHub CI.",
   "homepage": "https://github.com/hancrafted/typescript-ai-harness#readme",
   "bugs": {
     "url": "https://github.com/hancrafted/typescript-ai-harness/issues"
@@ -13,7 +13,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24 <25 || >=26"
   },
   "bin": {
     "typescript-ai-harness": "dist/cli.mjs"
@@ -31,36 +31,46 @@
     "build": "tsup",
     "capture": "tsx scripts/capture.ts",
     "self-apply": "tsx scripts/self-apply.ts",
+    "skills:refresh": "tsx scripts/refresh-skills.ts",
     "smoke": "tsx scripts/smoke.ts",
     "smoke-apply": "tsx scripts/smoke-apply.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "lint": "oxlint --type-aware .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
     "knip": "knip",
-    "verify": "prettier --check . && eslint . && tsc --noEmit && vitest run && knip && archgate check",
-    "verify:commit": "lint-staged && archgate check && tsc --noEmit && vitest run",
+    "boundaries": "fallow dead-code",
+    "test:mutation": "tsx bin/typescript-ai-harness.mjs mutation",
+    "check:docs": "mh check && mh check --root .archgate --config .archgate/markdown-harness.config.yaml && mh check --root docs/learnings/drive --config .agents/skills/learnings/markdown-harness.config.yaml && node .agents/skills/learnings/scripts/learnings.ts check",
+    "verify": "tsx bin/typescript-ai-harness.mjs verify verify",
+    "verify:quick": "tsx bin/typescript-ai-harness.mjs verify quick",
+    "verify:commit": "tsx bin/typescript-ai-harness.mjs verify commit",
+    "verify:push": "tsx bin/typescript-ai-harness.mjs verify push",
     "prepack": "npm run capture",
     "prepublishOnly": "npm run build",
     "prepare": "husky || true"
   },
   "devDependencies": {
-    "@clack/prompts": "^1.7.0",
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^26.1.1",
-    "@vitest/coverage-v8": "^4.1.10",
-    "archgate": "^0.55.0",
-    "eslint": "^10.7.0",
-    "eslint-config-prettier": "^10.1.8",
-    "husky": "^9.1.7",
-    "knip": "^6.29.0",
-    "lint-staged": "^17.1.0",
-    "prettier": "^3.9.5",
-    "prettier-plugin-organize-imports": "^4.3.0",
-    "tsup": "^8.5.1",
-    "tsx": "^4.23.1",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.64.0",
-    "vitest": "^4.1.10"
+    "@clack/prompts": "~1.7.0",
+    "@hancrafted/markdown-harness": "~0.0.7",
+    "@types/node": "~26.1.1",
+    "@vitest/coverage-v8": "~5.1.2",
+    "archgate": "~0.62.0",
+    "fallow": "~3.51.0",
+    "fallow-type-aware": "~3.51.0",
+    "husky": "~9.1.7",
+    "knip": "~6.29.0",
+    "lint-staged": "~17.1.0",
+    "oxfmt": "~0.81.0",
+    "oxlint": "~1.96.0",
+    "oxlint-tsgolint": "~7.0.2009",
+    "tsup": "~8.5.1",
+    "tsx": "~4.23.1",
+    "typescript": "~7.0.2",
+    "vite": "~8.4.0",
+    "vitest": "~5.1.2",
+    "yaml": "~2.9.1"
   }
 }

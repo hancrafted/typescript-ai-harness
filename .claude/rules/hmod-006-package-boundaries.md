@@ -1,0 +1,1 @@
+../../.archgate/adrs/HMOD-006-package-boundaries.md

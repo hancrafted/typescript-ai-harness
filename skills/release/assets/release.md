@@ -115,7 +115,7 @@ On the `v*` tag push:
 - **Verify or build failed** → nothing was published. Fix on `main`, then release again.
 - **Published npm versions are immutable.** Never try to overwrite a version — if a
   release is bad, bump again (`npm version patch`) and re-tag. To re-run a release for the
-  *same* version you would have to delete/move the tag, which is discouraged; prefer a new
+  _same_ version you would have to delete/move the tag, which is discouraged; prefer a new
   patch.
 - **Publish step failed on OIDC/registry** → check the trusted-publisher config on
   npmjs.com (repo + `publish.yml`), then re-run the job or re-push the tag.

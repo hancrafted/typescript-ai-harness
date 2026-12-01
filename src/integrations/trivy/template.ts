@@ -1,18 +1,3 @@
-/**
- * A GitHub Actions security workflow that scans the repository with Trivy.
- * Trivy is a standalone binary (there is no npm package to install), so CI is
- * its natural home — this is the one Integration that ships a `.github/workflows`
- * file into a target rather than a devDependency + script.
- *
- * It runs on every pull request and weekly (03:00 UTC Monday) so a
- * newly-disclosed CVE in an otherwise-unchanged dependency still surfaces. A
- * first step reports every severity without failing the job; a second step
- * fails on HIGH/CRITICAL. Tool-owned: overwritten on each harness run.
- *
- * The YAML is static (no per-target interpolation), so it lives as a
- * module-level constant and `securityWorkflow()` is a thin accessor — the same
- * const-body-plus-accessor split husky uses for its hook scripts.
- */
 const SECURITY_WORKFLOW = `name: Security
 
 # Trivy scans dependencies, config/IaC, and secrets for known vulnerabilities.

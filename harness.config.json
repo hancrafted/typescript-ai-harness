@@ -1,5 +1,36 @@
 {
-  "ADR_CORE": ["GEN-001", "GEN-002"],
-  "supportingFiles": ["rules.d.ts"],
-  "ARCHGATE_VERSION": "^0.55.0"
+  "baseBranch": "main",
+  "sourceGlobs": ["src/**/*.ts", "scripts/**/*.ts"],
+  "buildScript": "build",
+  "extraVerifySteps": [],
+  "adrExemptions": {
+    "HMOD-001": ["src/**/*.ts"]
+  },
+  "jsdocGlobs": [],
+  "zoneGlobs": {
+    "verify": {
+      "globs": ["src/verify/**"],
+      "allow": []
+    },
+    "mutation": {
+      "globs": ["src/mutation/**"],
+      "allow": ["verify"]
+    },
+    "src": {
+      "globs": ["src/**"],
+      "allow": ["verify", "mutation"]
+    },
+    "scripts": {
+      "globs": ["scripts/**"],
+      "allow": ["src"]
+    },
+    "bin": {
+      "globs": ["bin/**"],
+      "allow": ["src"]
+    },
+    "assets": {
+      "globs": ["assets/**"],
+      "allow": []
+    }
+  }
 }

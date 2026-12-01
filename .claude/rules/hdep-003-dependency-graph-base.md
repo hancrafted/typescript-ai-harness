@@ -1,0 +1,1 @@
+../../.archgate/adrs/HDEP-003-dependency-graph-base.md
