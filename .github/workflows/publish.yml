@@ -42,8 +42,8 @@ jobs:
           sed -i '/_authToken/d' "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
           echo "OIDC request URL present: ${ACTIONS_ID_TOKEN_REQUEST_URL:+yes}"
       - run: npm ci
-      # Re-run the merge gate: verify (prettier, eslint, tsc, vitest, knip,
-      # archgate) then the same HIGH/CRITICAL Trivy gate as security.yml, so a
+      # Re-run the merge gate: verify (archgate, docs, oxfmt, oxlint, tsc,
+      # vitest, knip, boundaries) then the same HIGH/CRITICAL Trivy gate as security.yml, so a
       # release cannot ship code that skipped either (US-10).
       - run: npm run verify
       - name: Trivy gate (HIGH / CRITICAL — fail)
