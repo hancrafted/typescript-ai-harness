@@ -87,17 +87,11 @@ describe('run — materialized files', () => {
     expect(read('vitest.config.ts')).toContain("provider: 'v8'");
     expect(read('.husky/pre-commit')).toContain('verify:commit');
     expect(read('.husky/pre-push')).toContain('npm run verify');
-    expect(has('.husky/commit-msg')).toBe(false); // deselected by default
+    expect(has('.husky/commit-msg')).toBe(false); // the commit skill's setup-husky owns it
     expect(has('tsconfig.json')).toBe(true);
     expect(read('.gitignore')).toContain('node_modules/');
     expect(read('.gitignore')).toContain('.env');
     expect(read('.gitignore')).toContain('coverage/');
-  });
-
-  it('writes commit-msg hook only when selected', async () => {
-    await run({ ...FULL, husky: { hooks: ['commit-msg'] } }, { cwd, exec });
-    expect(read('.husky/commit-msg')).toContain('Conventional Commits');
-    expect(has('.husky/pre-commit')).toBe(false);
   });
 });
 

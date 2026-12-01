@@ -12,7 +12,16 @@ import type { Label } from './labels';
 import type { RetirePolicy } from './manifest';
 
 export type IntegrationId =
-  'archgate' | 'oxlint' | 'oxfmt' | 'vitest' | 'husky' | 'knip' | 'markdown-harness' | 'agent-docs' | 'trivy';
+  | 'archgate'
+  | 'oxlint'
+  | 'oxfmt'
+  | 'vitest'
+  | 'husky'
+  | 'knip'
+  | 'markdown-harness'
+  | 'agent-docs'
+  | 'skills'
+  | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
 export type Exec = (command: string, args: string[], opts: { cwd: string }) => Promise<void>;
@@ -95,7 +104,8 @@ export type OxfmtChoice = Record<string, never>;
 /** vitest has no sub-options in the MVP. */
 export type VitestChoice = Record<string, never>;
 
-export type HuskyHook = 'commit-msg' | 'pre-commit' | 'pre-push';
+/** The commit skill's `setup-husky` owns `.husky/commit-msg`, so it is not a choice here. */
+export type HuskyHook = 'pre-commit' | 'pre-push';
 export interface HuskyChoice {
   hooks: HuskyHook[];
 }
@@ -109,6 +119,9 @@ export type MarkdownHarnessChoice = Record<string, never>;
 /** agent-docs has no sub-options: the docs/agents templates and the tracker labels are fixed (#99). */
 export type AgentDocsChoice = Record<string, never>;
 
+/** skills has no sub-options: the curated lock is fixed (#100). */
+export type SkillsChoice = Record<string, never>;
+
 /** trivy has no sub-options in the MVP. */
 export type TrivyChoice = Record<string, never>;
 
@@ -121,6 +134,7 @@ export type SubChoice =
   | KnipChoice
   | MarkdownHarnessChoice
   | AgentDocsChoice
+  | SkillsChoice
   | TrivyChoice
   | undefined;
 
@@ -138,6 +152,7 @@ export interface Answers {
   knip?: KnipChoice;
   'markdown-harness'?: MarkdownHarnessChoice;
   'agent-docs'?: AgentDocsChoice;
+  skills?: SkillsChoice;
   trivy?: TrivyChoice;
 }
 
