@@ -30,7 +30,10 @@ function describeWrite(action: Extract<Action, { kind: 'writeFile' }>): string {
 }
 
 function describeBundle(
-  action: Extract<Action, { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' | 'notice' | 'retireAdrs' }>,
+  action: Extract<
+    Action,
+    { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' | 'notice' | 'retireAdrs' | 'ensureLabels' }
+  >,
 ): string {
   switch (action.kind) {
     case 'copyAsset':
@@ -41,9 +44,14 @@ function describeBundle(
       return `block  ${action.path} (harness:begin..harness:end)`;
     case 'symlink':
       return `symlink ${action.path} -> ${action.target}`;
-    case 'notice':
-      return `notice ${action.message}`;
     case 'retireAdrs':
       return 'retire harness ADRs the bundle manifest no longer ships';
+    default:
+      return describeMessage(action);
   }
+}
+
+function describeMessage(action: Extract<Action, { kind: 'notice' | 'ensureLabels' }>): string {
+  if (action.kind === 'notice') return `notice ${action.message}`;
+  return `labels ensure ${action.labels.map((label) => label.name).join(', ')} (gh)`;
 }

@@ -1,17 +1,9 @@
-import {
-  appendFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { appendMissingLines } from './append-lines';
 import { isInsideGitWorkTree } from './git';
 import { mergeJsonText } from './json-merge';
+import { ensureLabels, type LabelTracker } from './labels';
 import { applyManagedBlock } from './managed-block';
 import { retiredAdrFiles } from './manifest';
 import { ensurePackageJson, mergePackageJson } from './package-json';
@@ -22,6 +14,13 @@ export interface ApplyOpts {
   exec: Exec;
   dryRun?: boolean;
   log?: (message: string) => void;
+  /** The issue-tracker port for `ensureLabels`. Absent means unreachable: the commands are reported, never run. */
+  tracker?: LabelTracker;
+}
+
+/** What the developer must still do by hand after apply, for the end-of-run summary. */
+export interface ApplyReport {
+  notices: string[];
 }
 
 interface Resolved {
@@ -29,6 +28,7 @@ interface Resolved {
   exec: Exec;
   dryRun: boolean;
   log: (message: string) => void;
+  tracker?: LabelTracker;
 }
 
 /** Narrow an Action[] to a single kind, preserving emission order. */
@@ -46,15 +46,18 @@ const ofKind = <K extends Action['kind']>(actions: Action[], kind: K): Extract<A
  * binaries (husky — the only shell-out left after ADR-0005 v4 retired `archgate
  * init`) must exist first; symlinks are created after the copy so their targets
  * already exist in the copied tree, and both precede the commands so a hook that
- * runs `archgate check` sees the materialised workspace.
+ * runs `archgate check` sees the materialised workspace. Tracker labels come
+ * last: they change the remote tracker, not the Target, and a failure there
+ * becomes a reported follow-up instead of an error.
  * `dryRun` reports every intended change and touches nothing (ADR-0002).
  */
-export async function apply(actions: Action[], opts: ApplyOpts): Promise<void> {
+export async function apply(actions: Action[], opts: ApplyOpts): Promise<ApplyReport> {
   const ctx: Resolved = {
     cwd: opts.cwd,
     exec: opts.exec,
     dryRun: opts.dryRun ?? false,
     log: opts.log ?? (() => undefined),
+    tracker: opts.tracker,
   };
   await ensureGitRepoStep(ctx);
   ensurePkgStep(ctx);
@@ -69,6 +72,8 @@ export async function apply(actions: Action[], opts: ApplyOpts): Promise<void> {
   symlinkStep(actions, ctx);
   noticeStep(actions, ctx);
   await commandStep(actions, ctx);
+  const labels = ofKind(actions, 'ensureLabels').flatMap((a) => a.labels);
+  return { notices: await ensureLabels(labels, ctx) };
 }
 
 /**
@@ -233,15 +238,4 @@ function symlinkOne(action: Extract<Action, { kind: 'symlink' }>, ctx: Resolved)
       { cause },
     );
   }
-}
-
-/** Append only missing entries to a user-extendable ignore file; never overwrite it (ADR-0002). */
-function appendMissingLines(cwd: string, relativePath: string, lines: string[]): void {
-  const path = join(cwd, relativePath);
-  const existing = existsSync(path) ? readFileSync(path, 'utf8') : '';
-  const present = new Set(existing.split('\n').map((line) => line.trim()));
-  const missing = [...new Set(lines)].filter((line) => !present.has(line.trim()));
-  if (!missing.length) return;
-  const prefix = existing && !existing.endsWith('\n') ? '\n' : '';
-  appendFileSync(path, `${prefix}${missing.join('\n')}\n`);
 }

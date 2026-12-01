@@ -45,7 +45,9 @@ afterEach(() => {
   rmSync(asset, { recursive: true, force: true });
 });
 
-const run = (actions: Action[], dryRun = false): Promise<void> => apply(actions, { cwd, exec, dryRun });
+const run = async (actions: Action[], dryRun = false): Promise<void> => {
+  await apply(actions, { cwd, exec, dryRun });
+};
 const abs = (relative: string): string => join(cwd, relative);
 
 describe('apply — copyAsset', () => {

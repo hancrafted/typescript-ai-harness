@@ -65,7 +65,9 @@ async function main(): Promise<void> {
     seedFixture(cwd);
     await realExec('git', ['init', '--quiet'], { cwd });
     const log = (message: string): void => console.log(message);
-    await run({ integrations: registry.map((i) => i.id) }, { cwd, exec: realExec, yes: true, log });
+    // No tracker port: the fixture has no GitHub remote, so the label commands are printed, never run.
+    const { notices } = await run({ integrations: registry.map((i) => i.id) }, { cwd, exec: realExec, yes: true, log });
+    for (const notice of notices) console.log(`notice ${notice}`);
     assertToolchain(cwd);
     await realExec('npm', ['run', 'verify'], { cwd });
     console.log('✓ e2e: greenfield fixture generated, installed and verified');

@@ -3,11 +3,12 @@ import { apply } from './apply';
 import { realExec } from './exec';
 import type { Facts } from './facts';
 import { registry } from './integrations/registry';
+import { ghTracker } from './labels';
 import { buildPlan } from './plan';
 import { orExit } from './prompt-util';
 import { detectOrStop } from './run';
 import { summarize } from './summary';
-import type { Answers, IntegrationId } from './types';
+import type { Action, Answers, IntegrationId } from './types';
 
 interface Target {
   cwd: string;
@@ -44,6 +45,12 @@ async function gatherAnswers(yes: boolean): Promise<Answers> {
   return answers;
 }
 
+/** The plan's notices, then the follow-ups apply reported (for example the gh label commands). */
+function warnNotices(actions: Action[], followUps: string[]): void {
+  for (const action of actions) if (action.kind === 'notice') log.warn(action.message);
+  for (const followUp of followUps) log.warn(followUp);
+}
+
 async function confirmAndApply(answers: Answers, target: Target): Promise<void> {
   const { cwd, yes } = target;
   const actions = buildPlan(answers, target);
@@ -57,9 +64,14 @@ async function confirmAndApply(answers: Answers, target: Target): Promise<void> 
   }
   const progress = spinner();
   progress.start('Applying harness');
-  await apply(actions, { cwd, exec: realExec, log: (message) => progress.message(message) });
+  const report = await apply(actions, {
+    cwd,
+    exec: realExec,
+    tracker: ghTracker,
+    log: (message) => progress.message(message),
+  });
   progress.stop('Harness applied.');
-  for (const action of actions) if (action.kind === 'notice') log.warn(action.message);
+  warnNotices(actions, report.notices);
   if (answers.integrations.includes('archgate')) {
     // Both modes now direct-write and never install the Claude plugin (ADR-0005
     // v4 retired the `archgate init` shell-out that used to do it interactively),
