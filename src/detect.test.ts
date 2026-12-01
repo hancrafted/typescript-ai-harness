@@ -86,6 +86,12 @@ describe('detect — TypeScript facts', () => {
     touch('tsup.config.ts', 'export default { entry: ["src/index.ts"], dts: true };');
     expect((await detect(cwd)).apiDependentTools).toEqual(['tsup (dts)']);
   });
+
+  it('does not report tsup when its config switches type declarations off', async () => {
+    pkg({ devDependencies: { tsup: '8.0.0' } });
+    touch('tsup.config.ts', '// dts: true is off here\nexport default { entry: ["src/index.ts"], dts: false };');
+    expect((await detect(cwd)).apiDependentTools).toEqual([]);
+  });
 });
 
 describe('run — failure cases', () => {

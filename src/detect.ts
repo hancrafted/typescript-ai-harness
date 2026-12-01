@@ -75,12 +75,19 @@ function typescriptMajor(cwd: string, deps: DepMap): number | undefined {
   return major === undefined ? NEWEST : Number(major);
 }
 
+const DTS_ENABLED = /(?<![\w$])dts\s*:\s*(?!false\b)\S/;
+
+function emitsDeclarations(configSource: string): boolean {
+  const withoutComments = configSource.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+  return DTS_ENABLED.test(withoutComments);
+}
+
 function tsupBuildsTypes(cwd: string, deps: DepMap): boolean {
   if (!('tsup' in deps)) return false;
   const configs = readdirSync(cwd).filter((name) => /^tsup\.config\.[cm]?[jt]s$/.test(name));
   const sources = configs.map((name) => readFileSync(join(cwd, name), 'utf8'));
   const scripts = JSON.stringify(readJson(join(cwd, 'package.json')).scripts ?? {});
-  return sources.some((text) => /\bdts\b/.test(text)) || /--dts\b/.test(scripts);
+  return sources.some(emitsDeclarations) || /--dts\b/.test(scripts);
 }
 
 function apiDependentTools(cwd: string, deps: DepMap): string[] {
