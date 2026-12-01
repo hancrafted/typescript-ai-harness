@@ -44,6 +44,10 @@ export const archgate: Integration = {
   label: 'archgate — deterministic ADR governance',
   devDependencies: [ARCHGATE_DEP],
 
+  recommended(): ArchgateChoice {
+    return { packs: [] };
+  },
+
   async promptSubOptions(): Promise<ArchgateChoice> {
     const optional = readManifest(resolveBundleRoot()).packs.filter((pack) => pack.optional);
     const packs = orExit(

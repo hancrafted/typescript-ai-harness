@@ -134,5 +134,6 @@ export interface Integration {
   label: string;
   devDependencies: string[];
   promptSubOptions?(): Promise<SubChoice>;
+  recommended?(): SubChoice;
   plan(ctx: Ctx, choice: SubChoice): Action[];
 }

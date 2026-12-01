@@ -11,6 +11,10 @@ export const oxlint: Integration = {
   label: 'oxlint — type-aware linting',
   devDependencies: ['oxlint', 'oxlint-tsgolint'],
 
+  recommended(): OxlintChoice {
+    return { rules: ALL_CLEAN_CODE_RULES };
+  },
+
   async promptSubOptions(): Promise<OxlintChoice> {
     const rules = orExit(
       await multiselect<CleanCodeRuleId>({

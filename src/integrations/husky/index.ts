@@ -16,6 +16,10 @@ export const husky: Integration = {
   label: 'husky — git hooks + commit verification',
   devDependencies: ['husky', 'lint-staged'],
 
+  recommended(): HuskyChoice {
+    return { hooks: DEFAULT_HOOKS };
+  },
+
   async promptSubOptions(): Promise<HuskyChoice> {
     const hooks = orExit(
       await multiselect({
