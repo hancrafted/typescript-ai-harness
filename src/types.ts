@@ -9,7 +9,8 @@
 
 import type { Facts } from './facts';
 
-export type IntegrationId = 'archgate' | 'eslint' | 'prettier' | 'vitest' | 'husky' | 'knip' | 'trivy';
+export type IntegrationId =
+  'archgate' | 'eslint' | 'prettier' | 'vitest' | 'husky' | 'knip' | 'markdown-harness' | 'trivy';
 
 /** Injectable command runner — real spawn in prod, a spy in tests (Testing Decisions). */
 export type Exec = (command: string, args: string[], opts: { cwd: string }) => Promise<void>;
@@ -88,11 +89,22 @@ export interface HuskyChoice {
 /** knip has no sub-options in the MVP. */
 export type KnipChoice = Record<string, never>;
 
+/** markdown-harness has no sub-options: the root config is fixed (#98). */
+export type MarkdownHarnessChoice = Record<string, never>;
+
 /** trivy has no sub-options in the MVP. */
 export type TrivyChoice = Record<string, never>;
 
 export type SubChoice =
-  ArchgateChoice | EslintChoice | PrettierChoice | VitestChoice | HuskyChoice | KnipChoice | TrivyChoice | undefined;
+  | ArchgateChoice
+  | EslintChoice
+  | PrettierChoice
+  | VitestChoice
+  | HuskyChoice
+  | KnipChoice
+  | MarkdownHarnessChoice
+  | TrivyChoice
+  | undefined;
 
 /**
  * A resolved set of user decisions. The interactive `@clack` layer produces
@@ -106,6 +118,7 @@ export interface Answers {
   vitest?: VitestChoice;
   husky?: HuskyChoice;
   knip?: KnipChoice;
+  'markdown-harness'?: MarkdownHarnessChoice;
   trivy?: TrivyChoice;
 }
 
