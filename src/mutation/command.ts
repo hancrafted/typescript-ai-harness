@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { gitEnv } from '../git-env';
 import { currentBranch, gitCommonDir, readChanges } from '../verify/git-facts';
 import { readConfig } from '../verify/read-config';
 import { harnessLockPath, TEST_LOCK_TIMING, withTestLock } from '../verify/test-lock';
@@ -32,9 +33,10 @@ function runFallow(args: string[], env: NodeJS.ProcessEnv, io: MutationIo): Prom
 }
 
 function fallowEnv(io: MutationIo, cache: string | null): NodeJS.ProcessEnv {
-  if (cache === null) return io.env;
+  const env = gitEnv(io.env);
+  if (cache === null) return env;
   mkdirSync(cache, { recursive: true });
-  return { ...io.env, FALLOW_CACHE_DIR: cache };
+  return { ...env, FALLOW_CACHE_DIR: cache };
 }
 
 function mergeBaseOf(config: VerifyConfig, io: MutationIo): string | null {
