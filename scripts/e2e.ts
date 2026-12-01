@@ -81,7 +81,7 @@ function packHarness(into: string): string {
   return join(into, file);
 }
 
-function withLocalHarness(exec: Exec, tarball: string): Exec {
+function redirectHarnessInstallToTarball(exec: Exec, tarball: string): Exec {
   return (command, args, opts) =>
     exec(
       command,
@@ -161,7 +161,7 @@ async function main(): Promise<void> {
   const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-e2e-')));
   const packs = mkdtempSync(join(tmpdir(), 'harness-e2e-pack-'));
   try {
-    const exec = withLocalHarness(realExec, packHarness(packs));
+    const exec = redirectHarnessInstallToTarball(realExec, packHarness(packs));
     seedFixture(cwd);
     await realExec('git', ['init', '--quiet'], { cwd });
     const log = (message: string): void => console.log(message);
