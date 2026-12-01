@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apply } from './apply';
 import { summarize } from './summary';
+import { runGit } from './test-git';
 import type { Action, Exec } from './types';
 
 let cwd: string;
@@ -244,7 +245,7 @@ describe('edge cases', () => {
   describe('apply — ensureGitRepo', () => {
     it('skips git init when the Target is already inside a work tree', async () => {
       // ARRANGE
-      mkdirSync(abs('.git'));
+      runGit(cwd, 'init', '--quiet');
 
       // ACT
       await run([]);

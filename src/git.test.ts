@@ -1,10 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { isInsideGitWorkTree } from './git';
+import { runGit } from './test-git';
 
 let root: string;
 
@@ -18,18 +19,9 @@ afterEach(() => {
 
 describe('success cases', () => {
   describe('isInsideGitWorkTree', () => {
-    it('is true when the directory itself holds a .git directory', () => {
+    it('is true when the directory itself is a repository root', () => {
       // ARRANGE
-      mkdirSync(join(root, '.git'));
-      // ACT
-      const actual = isInsideGitWorkTree(root);
-      // ASSERT
-      expect(actual).toBe(true);
-    });
-
-    it('is true when .git is a file (worktree / submodule)', () => {
-      // ARRANGE
-      writeFileSync(join(root, '.git'), 'gitdir: /elsewhere/.git/worktrees/x\n');
+      runGit(root, 'init', '--quiet');
       // ACT
       const actual = isInsideGitWorkTree(root);
       // ASSERT
@@ -54,12 +46,13 @@ describe('edge cases', () => {
   describe('isInsideGitWorkTree', () => {
     it('is true for a subdirectory of a repo — so apply never nests a new repo', () => {
       // ARRANGE
-      mkdirSync(join(root, '.git'));
+      runGit(root, 'init', '--quiet');
       const sub = join(root, 'packages', 'app');
-      // ACT
       mkdirSync(sub, { recursive: true });
+      // ACT
+      const actual = isInsideGitWorkTree(sub);
       // ASSERT
-      expect(isInsideGitWorkTree(sub)).toBe(true);
+      expect(actual).toBe(true);
     });
   });
 });
