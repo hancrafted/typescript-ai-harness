@@ -1,0 +1,1 @@
+../../.archgate/adrs/HADR-001-adr-content.md

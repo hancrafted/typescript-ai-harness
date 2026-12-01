@@ -1,5 +1,15 @@
 {
-  "ADR_CORE": ["GEN-001", "GEN-002"],
-  "supportingFiles": ["rules.d.ts"],
-  "ARCHGATE_VERSION": "^0.62.0"
+  "baseBranch": "main",
+  "sourceGlobs": ["src/**/*.ts", "scripts/**/*.ts"],
+  "buildScript": "build",
+  "extraVerifySteps": [],
+  "adrExemptions": {
+    "HCODE-003": ["src/**/*.ts", "scripts/**/*.ts"],
+    "HDEP-002": ["package.json"],
+    "HMOD-001": ["src/**/*.ts"],
+    "HTEST-001": ["src/apply.test.ts"],
+    "HTEST-002": ["src/**/*.ts", "scripts/**/*.ts"]
+  },
+  "jsdocGlobs": [],
+  "zoneGlobs": {}
 }

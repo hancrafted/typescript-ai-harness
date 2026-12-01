@@ -3,6 +3,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -12,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { isInsideGitWorkTree } from './git';
 import { mergeJsonText } from './json-merge';
 import { applyManagedBlock } from './managed-block';
+import { retiredAdrFiles } from './manifest';
 import { ensurePackageJson, mergePackageJson } from './package-json';
 import type { Action, Exec } from './types';
 
@@ -37,8 +39,8 @@ const ofKind = <K extends Action['kind']>(actions: Action[], kind: K): Extract<A
  * The single executor for every declarative Action (ADR-0004). Steps run in a
  * fixed canonical order regardless of emission order: ensure a git repo → ensure
  * package.json → merge package.json → merge JSON → managed blocks (`.npmrc`
- * lands before any install) → gitignore → install → write configs → copy
- * asset bundles → symlink into them → run commands. The git repo comes first
+ * lands before any install) → gitignore → install → write configs → retire
+ * dropped harness ADRs → copy asset bundles → symlink into them → run commands. The git repo comes first
  * because the whole workspace must sit inside a work tree for archgate to see the
  * symlinks (`ensureGitRepoStep`); install precedes the run-commands because their
  * binaries (husky — the only shell-out left after ADR-0005 v4 retired `archgate
@@ -62,6 +64,7 @@ export async function apply(actions: Action[], opts: ApplyOpts): Promise<void> {
   appendStep(actions, ctx);
   await installStep(actions, ctx);
   writeStep(actions, ctx);
+  retireStep(actions, ctx);
   copyAssetStep(actions, ctx);
   symlinkStep(actions, ctx);
   noticeStep(actions, ctx);
@@ -165,6 +168,19 @@ function copyAssetStep(actions: Action[], ctx: Resolved): void {
   }
 }
 
+/** Delete dropped harness ADRs (and each `.md`'s `.claude/rules/` link) before the copy, so a rename leaves no twin id. */
+function retireStep(actions: Action[], ctx: Resolved): void {
+  const dir = join(ctx.cwd, '.archgate', 'adrs');
+  for (const action of ofKind(actions, 'retireAdrs')) {
+    for (const file of existsSync(dir) ? retiredAdrFiles(readdirSync(dir), action.policy) : []) {
+      ctx.log(`delete .archgate/adrs/${file} (retired harness ADR)`);
+      if (ctx.dryRun) continue;
+      rmSync(join(dir, file), { force: true });
+      if (file.endsWith('.md')) rmSync(join(ctx.cwd, '.claude', 'rules', file.toLowerCase()), { force: true });
+    }
+  }
+}
+
 function symlinkStep(actions: Action[], ctx: Resolved): void {
   for (const action of ofKind(actions, 'symlink')) symlinkOne(action, ctx);
 }
@@ -219,11 +235,7 @@ function symlinkOne(action: Extract<Action, { kind: 'symlink' }>, ctx: Resolved)
   }
 }
 
-/**
- * Append only the entries not already present; never overwrite the file
- * (ADR-0002). Used for shared, user-extendable ignore files (`.gitignore`,
- * `.prettierignore`) so a re-run preserves the user's own additions.
- */
+/** Append only missing entries to a user-extendable ignore file; never overwrite it (ADR-0002). */
 function appendMissingLines(cwd: string, relativePath: string, lines: string[]): void {
   const path = join(cwd, relativePath);
   const existing = existsSync(path) ? readFileSync(path, 'utf8') : '';

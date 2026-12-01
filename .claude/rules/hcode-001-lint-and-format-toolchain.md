@@ -1,0 +1,1 @@
+../../.archgate/adrs/HCODE-001-lint-and-format-toolchain.md

@@ -1,0 +1,1 @@
+../../.archgate/adrs/HDEP-002-version-ranges.md

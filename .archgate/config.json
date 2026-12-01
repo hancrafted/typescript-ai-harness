@@ -1,4 +1,10 @@
 {
-  "domains": {},
+  "domains": {
+    "harness-adr": "HADR",
+    "harness-code": "HCODE",
+    "harness-dep": "HDEP",
+    "harness-test": "HTEST",
+    "harness-module": "HMOD"
+  },
   "baseBranch": "origin/main"
 }

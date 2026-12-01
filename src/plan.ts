@@ -17,6 +17,7 @@ function seedConfig(facts: Facts): string {
   "buildScript": null,
   "extraVerifySteps": [],
   "adrExemptions": {},
+  "jsdocGlobs": [],
   "zoneGlobs": {}
 }
 `;

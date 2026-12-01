@@ -8,6 +8,7 @@
  */
 
 import type { Facts } from './facts';
+import type { RetirePolicy } from './manifest';
 
 export type IntegrationId =
   'archgate' | 'oxlint' | 'oxfmt' | 'vitest' | 'husky' | 'knip' | 'markdown-harness' | 'trivy';
@@ -49,6 +50,10 @@ export type Action =
   // `adr-claude-rules-symlink` check, turning every ADR into a false violation
   // (ADR-0010 §5). Creation failure is loud — never a copy fallback.
   | { kind: 'symlink'; path: string; target: string }
+  // Delete the harness ADRs the bundle manifest no longer ships (and their
+  // `.claude/rules/` links) from `.archgate/adrs/`. apply lists the folder and
+  // asks `retiredAdrFiles`; user ADRs never match the policy, so they stay.
+  | { kind: 'retireAdrs'; policy: RetirePolicy }
   // A message for the developer (for example why TypeScript 6 was chosen). Changes nothing.
   | { kind: 'notice'; message: string };
 
@@ -67,8 +72,10 @@ export interface Ctx {
   yes: boolean;
 }
 
-/** archgate has no sub-options: the snapshot is fixed to editor `claude` (ADR-0005). */
-export type ArchgateChoice = Record<string, never>;
+/** archgate: the optional ADR packs of the bundle manifest to install (for example `hmod`). Required packs always install. */
+export interface ArchgateChoice {
+  packs?: string[];
+}
 
 export type CleanCodeRuleId = 'complexity' | 'max-lines-per-function' | 'max-params' | 'max-depth' | 'max-lines';
 export interface OxlintChoice {

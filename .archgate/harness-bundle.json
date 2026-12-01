@@ -1,0 +1,42 @@
+{
+  "domains": {
+    "harness-adr": "HADR",
+    "harness-code": "HCODE",
+    "harness-dep": "HDEP",
+    "harness-test": "HTEST",
+    "harness-module": "HMOD"
+  },
+  "packs": [
+    {
+      "id": "core",
+      "label": "Core harness ADRs (HADR, HCODE, HDEP, HTEST)",
+      "optional": false,
+      "adrs": [
+        "HADR-001",
+        "HADR-002",
+        "HADR-003",
+        "HADR-004",
+        "HADR-005",
+        "HCODE-001",
+        "HCODE-002",
+        "HCODE-003",
+        "HCODE-004",
+        "HCODE-005",
+        "HDEP-001",
+        "HDEP-002",
+        "HDEP-003",
+        "HTEST-001",
+        "HTEST-002",
+        "HTEST-003"
+      ]
+    },
+    {
+      "id": "hmod",
+      "label": "HMOD module structure (src/packages, file classifiers)",
+      "optional": true,
+      "adrs": ["HMOD-001", "HMOD-002", "HMOD-003", "HMOD-004", "HMOD-005", "HMOD-006"]
+    }
+  ],
+  "retired": ["GEN-001-adr", "GEN-002-adr-symlink-claude-rules"],
+  "supportingFiles": ["rules.d.ts"]
+}
