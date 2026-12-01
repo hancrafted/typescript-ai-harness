@@ -7,6 +7,21 @@ export interface Finding {
   where: string;
 }
 
+/** One zone of the dependency graph, as the project states it in `zoneGlobs` of `harness.config.json`. */
+export interface ZoneSpec {
+  /** Files of the zone. Without HMOD, required. With HMOD the zone is the Package `src/packages/<name>/`. */
+  globs?: string[];
+  /** Zones (Packages with HMOD) this zone may import. Empty or absent: the zone imports only itself. */
+  allow?: string[];
+  /** Zones this zone may import with `import type` only. */
+  allowTypeOnly?: string[];
+  /** HMOD only: this Package may import Node builtins (HMOD-006 gate). */
+  gate?: boolean;
+}
+
+/** Zone name to zone. */
+export type ZoneGlobs = Record<string, ZoneSpec>;
+
 /** Everything `plan()` may know about the Target; read once by `detect()` before any write. */
 export interface Facts {
   defaultBranch: string;
@@ -16,6 +31,8 @@ export interface Facts {
   apiDependentTools: string[];
   /** Major version of the TypeScript already in the Target (installed, else declared); absent when none. */
   typescriptMajor?: number;
+  /** `zoneGlobs` already in the Target's `harness.config.json`; absent means the defaults apply. */
+  zoneGlobs?: ZoneGlobs;
   /** Existing harness or toolchain parts; non-empty means brownfield. */
   existing: Finding[];
 }

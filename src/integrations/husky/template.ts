@@ -8,15 +8,20 @@ import { DRIVE_GUARD } from '../skills/template';
  * `tsc --noEmit` always runs.
  */
 export function verifyScript(selected: IntegrationId[]): string {
-  const parts: string[] = [];
-  if (selected.includes('archgate')) parts.push('archgate check');
-  if (selected.includes('markdown-harness')) parts.push('npm run check:docs');
-  if (selected.includes('oxlint')) parts.push('oxlint --type-aware .');
-  if (selected.includes('oxfmt')) parts.push('oxfmt --check .');
-  parts.push('tsc --noEmit');
-  if (selected.includes('vitest')) parts.push('vitest run');
-  if (selected.includes('knip')) parts.push('knip');
-  return parts.join(' && ');
+  const steps: [IntegrationId | undefined, string][] = [
+    ['archgate', 'archgate check'],
+    ['markdown-harness', 'npm run check:docs'],
+    ['oxlint', 'oxlint --type-aware .'],
+    ['oxfmt', 'oxfmt --check .'],
+    [undefined, 'tsc --noEmit'],
+    ['vitest', 'vitest run'],
+    ['knip', 'knip'],
+    ['fallow', 'npm run boundaries'],
+  ];
+  return steps
+    .filter(([id]) => id === undefined || selected.includes(id))
+    .map(([, command]) => command)
+    .join(' && ');
 }
 
 /**
