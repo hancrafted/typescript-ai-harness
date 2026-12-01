@@ -163,7 +163,7 @@ describe('success cases', () => {
       expect(actual).toContain('knip');
       expect(readPkg().scripts.knip).toBe('knip');
       const config = JSON.parse(read('knip.json'));
-      expect(config.entry).toEqual(['.archgate/adrs/*.rules.ts', 'vitest.slow.config.ts']);
+      expect(config.entry).toEqual(['.archgate/adrs/*.rules.ts', 'vitest.slow.config.ts', 'vitest.build.config.ts']);
       expect(config.project).toContain('.archgate/**/*.ts');
       expect(config.ignoreExportsUsedInFile).toBe(true);
     });

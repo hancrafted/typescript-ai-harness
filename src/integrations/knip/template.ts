@@ -20,7 +20,7 @@ export function knipConfig(selected: IntegrationId[]): string {
 
   const entry = [
     ...(withArchgate ? ['.archgate/adrs/*.rules.ts'] : []),
-    ...(selected.includes('vitest') ? ['vitest.slow.config.ts'] : []),
+    ...(selected.includes('vitest') ? ['vitest.slow.config.ts', 'vitest.build.config.ts'] : []),
     ...(selected.includes('vitest') && selected.includes('mutation') ? ['vitest.mutation.config.ts'] : []),
   ];
   const lines = ['"$schema": "https://unpkg.com/knip@6/schema.json"'];
