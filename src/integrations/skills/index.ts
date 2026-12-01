@@ -32,7 +32,9 @@ export const skills: Integration = {
       { kind: 'appendLines', path: '.gitignore', lines: GITIGNORE_LINES },
       { kind: 'writeFile', path: LOCK_FILE, contents: formatLock(lock), overwrite: false },
       { kind: 'writeFile', path: LEARNINGS_STORE_KEEP, contents: '', overwrite: false },
+      { kind: 'appendLines', path: '.gitattributes', lines: ['* text=auto eol=lf'] },
       { kind: 'runCommand', ...INSTALL_COMMAND },
+      { kind: 'normalizeLineEndings', dir: '.agents/skills' },
       { kind: 'runCommand', ...DRIVE_SETUP_COMMAND },
       { kind: 'runCommand', ...COMMIT_GATE_COMMAND },
     ] satisfies Action[];

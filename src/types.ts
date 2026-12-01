@@ -50,6 +50,10 @@ export type Action =
   | { kind: 'managedBlock'; path: string; body: string; comment: 'html' | 'hash'; name?: string }
   | { kind: 'installDeps'; dev: string[] }
   | { kind: 'runCommand'; command: string; args: string[] }
+  // Rewrite CRLF to LF in every text file below Target-relative `dir`. Runs in order with the
+  // commands: a Windows checkout of a downloaded skill can carry CRLF, which breaks the skill's
+  // own frontmatter parsing and shell scripts. Binary files (with a NUL byte) are left alone.
+  | { kind: 'normalizeLineEndings'; dir: string }
   // Copy a bundled-asset (sub)tree into the Target (ADR-0010 §5). `from` is an
   // absolute path into the CLI's captured bundle (the plan resolves it, #47/#48);
   // `to` is Target-relative. Tool-owned: overwritten on every run (ADR-0010 §4).

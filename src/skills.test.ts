@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -179,5 +179,35 @@ describe('skills Integration', () => {
     // ASSERT
     expect(calls.join('\n')).not.toContain('plugin');
     expect(() => read('.claude/settings.json')).toThrow();
+  });
+});
+
+describe('line endings of restored skills', () => {
+  it('converts CRLF files below the folder to LF, in order between the commands', async () => {
+    // ARRANGE
+    const skill = join(cwd, '.agents/skills/drive/SKILL.md');
+    const restore: Exec = async (command, args) => {
+      calls.push([command, ...args].join(' '));
+      if (args.includes('experimental_install')) {
+        mkdirSync(join(cwd, '.agents/skills/drive'), { recursive: true });
+        writeFileSync(skill, '---\r\nname: drive\r\n---\r\nbody\r\n');
+      }
+      if (args.includes('setup')) expect(readFileSync(skill, 'utf8')).toBe('---\nname: drive\n---\nbody\n');
+    };
+
+    // ACT
+    await run(SKILLS, { cwd, exec: restore, detect: greenfield });
+
+    // ASSERT
+    expect(readFileSync(skill, 'utf8')).toBe('---\nname: drive\n---\nbody\n');
+  });
+
+  it('asks git to check out LF everywhere', async () => {
+    // ARRANGE
+    // ACT
+    await run(SKILLS, { cwd, exec, detect: greenfield });
+
+    // ASSERT
+    expect(read('.gitattributes')).toContain('* text=auto eol=lf');
   });
 });

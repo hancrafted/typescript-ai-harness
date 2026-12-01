@@ -29,12 +29,9 @@ function describeWrite(action: Extract<Action, { kind: 'writeFile' }>): string {
   return `${action.overwrite ? 'write ' : 'write?'} ${action.path}`;
 }
 
-function describeBundle(
-  action: Extract<
-    Action,
-    { kind: 'copyAsset' | 'symlink' | 'mergeJson' | 'managedBlock' | 'notice' | 'retireAdrs' | 'ensureLabels' }
-  >,
-): string {
+type Basic = 'writeFile' | 'mergePackageJson' | 'appendLines' | 'installDeps' | 'runCommand';
+
+function describeBundle(action: Exclude<Action, { kind: Basic }>): string {
   switch (action.kind) {
     case 'copyAsset':
       return `copy   ${action.to} (from bundled asset)`;
@@ -51,7 +48,10 @@ function describeBundle(
   }
 }
 
-function describeMessage(action: Extract<Action, { kind: 'notice' | 'ensureLabels' }>): string {
+function describeMessage(
+  action: Extract<Action, { kind: 'notice' | 'ensureLabels' | 'normalizeLineEndings' }>,
+): string {
+  if (action.kind === 'normalizeLineEndings') return `eol    ${action.dir} (CRLF to LF)`;
   if (action.kind === 'notice') return `notice ${action.message}`;
   return `labels ensure ${action.labels.map((label) => label.name).join(', ')} (gh)`;
 }
