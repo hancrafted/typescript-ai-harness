@@ -12,7 +12,7 @@ export const PLAN_NAMES: readonly PlanName[] = ['quick', 'commit', 'verify', 'pu
  * `always`: runs for every change (the staged autofix).
  * `docs`: checks that govern Markdown (ADRs, agent docs); they run for every change.
  * `code`: checks that read source; a docs-only change skips them.
- * `slow`, `build`, `mutation`: the push-only lanes. `mutation` is the hook for the mutation lane (#104).
+ * `slow`, `build`, `mutation`: the push-only lanes. `mutation` runs the advisory mutation step.
  */
 export type LaneId = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';
 
@@ -32,6 +32,8 @@ export interface Step {
   requires?: Requirement;
   /** Holds the test lock while it runs, so concurrent agents do not run suites at the same time. */
   testLock?: true;
+  /** Prints the output of a passing Step too: an advisory report is the point of the Step. */
+  showOutput?: true;
   test?: TestRun;
 }
 
@@ -74,6 +76,15 @@ export interface VerifyConfig {
   extraSteps: ExtraStep[];
   /** A fast test over this runs past the budget and is reported. */
   testBudgetMilliseconds: number;
+  mutation: MutationSettings;
+}
+
+/** The mutation testing values of `harness.config.json`: the nightly gate and the pre-push cap. */
+export interface MutationSettings {
+  /** The nightly run fails under this mutation score (percent). */
+  minScore: number;
+  /** The pre-push run stops starting mutants after this many seconds and reports. */
+  timeBudgetSeconds: number;
 }
 
 /** What the change set looks like; the Plan builder reads it, git is behind a port. */

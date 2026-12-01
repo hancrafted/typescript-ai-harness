@@ -4,11 +4,12 @@ import { HARNESS_IGNORES } from '../oxlint/template';
 /** Dependencies only skills import (drive reads YAML); the project itself never does. */
 const SKILL_ONLY_DEPENDENCIES = ['yaml'];
 
-/** Tools the `verify` subcommand and the git hooks run by name; no script of package.json mentions them. */
+/** Tools the `verify` subcommand, the git hooks and fallow run by name; no script of package.json mentions them. */
 function toolsRunByScriptsOfOthers(selected: IntegrationId[]): string[] {
   return [
     ...(selected.includes('archgate') ? ['archgate'] : []),
     ...(selected.includes('husky') ? ['lint-staged'] : []),
+    ...(selected.includes('mutation') ? ['fallow-type-aware'] : []),
   ];
 }
 
@@ -34,6 +35,7 @@ export function knipConfig(selected: IntegrationId[]): string {
   const entry = [
     ...(withArchgate ? ['.archgate/adrs/*.rules.ts'] : []),
     ...(selected.includes('vitest') ? ['vitest.slow.config.ts'] : []),
+    ...(selected.includes('vitest') && selected.includes('mutation') ? ['vitest.mutation.config.ts'] : []),
   ];
   const lines = ['"$schema": "https://unpkg.com/knip@6/schema.json"'];
   if (entry.length > 0) lines.push(`"entry": ${quoted(entry)}`);

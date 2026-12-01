@@ -1,11 +1,9 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { readCheckoutFacts } from './checkout-facts';
-import { parseVerifyConfig } from './config';
 import { diskCapabilities, processExec, sampleLoad } from './exec-step';
-import { currentBranch, detectBaseBranch, gitCommonDir, readChanges } from './git-facts';
+import { currentBranch, gitCommonDir, readChanges } from './git-facts';
 import { planFor } from './plans';
 import { findViolations, violationLines } from './preflight';
+import { readConfig } from './read-config';
 import { runPlan, type Hold } from './scheduler';
 import { testLockPath, withTestLock } from './test-lock';
 import { PLAN_NAMES, type Plan, type PlanName, type VerifyConfig } from './types';
@@ -20,16 +18,6 @@ export interface VerifyIo {
 }
 
 const USAGE = `usage: typescript-ai-harness verify <${PLAN_NAMES.join('|')}> [--dry-run]`;
-
-function readConfig(cwd: string): VerifyConfig {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(path.join(cwd, 'harness.config.json'), 'utf8'));
-  } catch {
-    raw = {};
-  }
-  return parseVerifyConfig(raw, detectBaseBranch(cwd));
-}
 
 function describePlan(plan: Plan, notes: readonly string[]): string[] {
   const phases = plan.phases.map(

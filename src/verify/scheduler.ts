@@ -79,7 +79,8 @@ function describeRequirement(requirement: Requirement): string {
 
 function stepReport(step: Step, run: StepRun): string {
   const took = `(${(run.milliseconds / 1000).toFixed(1)}s)`;
-  return run.code === 0 ? `✔ ${step.name} ${took}` : `✖ ${step.name} ${took}\n${run.output}`;
+  if (run.code !== 0) return `✖ ${step.name} ${took}\n${run.output}`;
+  return step.showOutput ? `✔ ${step.name} ${took}\n${run.output}`.trimEnd() : `✔ ${step.name} ${took}`;
 }
 
 interface Outcome {

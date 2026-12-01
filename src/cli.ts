@@ -4,6 +4,7 @@ import { realExec } from './exec';
 import type { Facts } from './facts';
 import { registry } from './integrations/registry';
 import { ghTracker } from './labels';
+import { mutationCommand } from './mutation/command';
 import { buildPlan } from './plan';
 import { orExit } from './prompt-util';
 import { detectOrStop } from './run';
@@ -98,8 +99,19 @@ async function verify(args: string[]): Promise<void> {
   });
 }
 
+/** `typescript-ai-harness mutation [--gate]`: no prompts, the exit code is the verdict. */
+async function mutation(args: string[]): Promise<void> {
+  process.exitCode = await mutationCommand(args, {
+    cwd: process.cwd(),
+    env: process.env,
+    stdout: (text) => process.stdout.write(text),
+    stderr: (text) => process.stderr.write(text),
+  });
+}
+
 export async function main(): Promise<void> {
   if (process.argv[2] === 'verify') return verify(process.argv.slice(3));
+  if (process.argv[2] === 'mutation') return mutation(process.argv.slice(3));
   const dryRun = process.argv.includes('--dry-run');
   const yes = process.argv.includes('--yes');
   const cwd = process.cwd();

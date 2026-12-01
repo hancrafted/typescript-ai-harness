@@ -1,5 +1,7 @@
 import type { Ctx } from '../../types';
-import { GITHUB_SCRIPT, HARNESS_COMMAND, indent, job, setupSteps } from './steps';
+import { CACHE, GITHUB_SCRIPT, HARNESS_COMMAND, indent, job, setupSteps } from './steps';
+
+const HARNESS_PACKAGE_COMMAND = 'npx typescript-ai-harness';
 
 /** A job another Integration adds to the nightly run; `report` waits for it and files an issue when it fails. */
 export interface NightlyJob {
@@ -8,12 +10,35 @@ export interface NightlyJob {
   body: string[];
 }
 
+const MUTATION_CACHE = '.fallow';
+
+function mutationJob(archgate: boolean): NightlyJob {
+  return {
+    id: 'mutation',
+    body: [
+      'name: mutation gate',
+      'runs-on: ubuntu-latest',
+      'timeout-minutes: 120',
+      'steps:',
+      ...indent(setupSteps({ fullHistory: true, archgate }), 2),
+      '  - name: Restore the mutation cache',
+      `    uses: ${CACHE}`,
+      '    with:',
+      `      path: ${MUTATION_CACHE}`,
+      '      key: mutation-${{ runner.os }}-${{ github.sha }}',
+      '      restore-keys: mutation-${{ runner.os }}-',
+      '  - name: Mutation testing over the whole codebase',
+      `    run: ${HARNESS_PACKAGE_COMMAND} mutation --gate`,
+    ],
+  };
+}
+
 /**
  * The nightly slot: jobs of other Integrations that run beside the slow lane. The mutation gate (the whole
- * codebase, not only the changed code) joins here as a job of its own.
+ * codebase, not only the changed code) is a job of its own; it fails under the score threshold.
  */
-export function extraNightlyJobs(): NightlyJob[] {
-  return [];
+export function extraNightlyJobs(ctx: Pick<Ctx, 'selected'>): NightlyJob[] {
+  return ctx.selected.includes('mutation') ? [mutationJob(ctx.selected.includes('archgate'))] : [];
 }
 
 const ISSUE_SCRIPT = [
@@ -78,7 +103,7 @@ const HEADER = [
  * `slow` job runs the `verify nightly` plan: the whole slow lane and the fast suite for its time budget.
  */
 export function nightlyWorkflow(ctx: Pick<Ctx, 'facts' | 'selected'>): string {
-  const extra = extraNightlyJobs();
+  const extra = extraNightlyJobs(ctx);
   const needs = ['slow', ...extra.map((extraJob) => extraJob.id)];
   const lines = [
     ...HEADER,

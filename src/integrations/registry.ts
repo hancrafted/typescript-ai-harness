@@ -7,6 +7,7 @@ import { githubCi } from './github-ci';
 import { husky } from './husky';
 import { knip } from './knip';
 import { markdownHarness } from './markdown-harness';
+import { mutation } from './mutation';
 import { oxfmt } from './oxfmt';
 import { oxlint } from './oxlint';
 import { skills } from './skills';
@@ -32,6 +33,7 @@ export const registry: Integration[] = [
   vitest,
   knip,
   fallow,
+  mutation,
   markdownHarness,
   agentDocs,
   verify,

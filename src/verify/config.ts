@@ -1,6 +1,15 @@
-import { PLAN_NAMES, type ExtraStep, type LaneId, type PlanName, type VerifyConfig } from './types';
+import {
+  PLAN_NAMES,
+  type ExtraStep,
+  type LaneId,
+  type MutationSettings,
+  type PlanName,
+  type VerifyConfig,
+} from './types';
 
 const DEFAULT_TEST_BUDGET_MILLISECONDS = 3_000;
+const DEFAULT_MUTATION_MIN_SCORE = 60;
+const DEFAULT_MUTATION_TIME_BUDGET_SECONDS = 300;
 
 const EXTRA_LANES: readonly LaneId[] = ['docs', 'code'];
 
@@ -42,6 +51,18 @@ function stringOr(value: unknown, fallback: string): string {
   return typeof value === 'string' && value !== '' ? value : fallback;
 }
 
+const positive = (value: unknown, fallback: number): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+
+function mutationSettings(config: Record<string, unknown>): MutationSettings {
+  const minScore = positive(config.mutationMinScore, DEFAULT_MUTATION_MIN_SCORE);
+  if (minScore > 100) fail('mutationMinScore', 'must be a percentage up to 100');
+  return {
+    minScore,
+    timeBudgetSeconds: positive(config.mutationTimeBudgetSeconds, DEFAULT_MUTATION_TIME_BUDGET_SECONDS),
+  };
+}
+
 /**
  * The `verify` settings of the Target's `harness.config.json`. A missing key takes its
  * default (`baseBranch` the one detected from git); a malformed `extraVerifySteps` entry throws, because a silently dropped
@@ -60,5 +81,6 @@ export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): Ver
       typeof config.testBudgetMilliseconds === 'number'
         ? config.testBudgetMilliseconds
         : DEFAULT_TEST_BUDGET_MILLISECONDS,
+    mutation: mutationSettings(config),
   };
 }

@@ -175,5 +175,6 @@ describe('test lock location and message', () => {
       'test lock: waiting for agent-2 (pid 7, holding for 1 min 5 s) to finish its tests',
     );
     expect(waitingLine(null, 0)).toContain('another test run');
+    expect(waitingLine(null, 0, 'mutation')).toBe('mutation lock: waiting for another mutation run to finish');
   });
 });
