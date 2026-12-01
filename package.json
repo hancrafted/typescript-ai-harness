@@ -1,7 +1,7 @@
 {
   "name": "@hancrafted/typescript-ai-harness",
-  "version": "0.1.6",
-  "description": "Interactive CLI to install and update a standard dev-tooling harness (archgate, eslint, prettier, vitest, husky) in any Node/TypeScript project.",
+  "version": "0.2.0",
+  "description": "Interactive CLI that installs a complete agent harness into a greenfield Node/TypeScript project: TypeScript 7, oxlint, oxfmt, Vitest, knip, fallow boundaries and mutation, archgate ADR packs, agent docs, skills, Claude settings, local verify plans and GitHub CI.",
   "homepage": "https://github.com/hancrafted/typescript-ai-harness#readme",
   "bugs": {
     "url": "https://github.com/hancrafted/typescript-ai-harness/issues"

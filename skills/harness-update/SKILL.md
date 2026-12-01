@@ -2,7 +2,7 @@
 name: harness-update
 description: Move an existing project onto the current typescript-ai-harness — a 0.1.x harness with ESLint and Prettier, an older 0.2.x harness, or a project the setup CLI refused as brownfield. Renders the greenfield harness, compares it with the project, merges it in, and ends with `npm run verify` green. Use when the user wants to update or upgrade the harness, adopt it in an existing repo, or the CLI stopped with "Found an existing harness or toolchain". Also use after editing `zoneGlobs` in `harness.config.json`, to regenerate the fallow config.
 metadata:
-  version: 0.1.6
+  version: 0.2.0
 ---
 
 You move a project onto the harness by hand-merging a **render**: the greenfield harness of this skill's version, generated for this project's facts. The CLI never migrates a project; you do, with judgement. The project keeps its own content: user ADRs, text outside `harness:begin`/`harness:end` markers, and every `harness.config.json` value.
@@ -12,7 +12,7 @@ Work the steps in order. Run every command from the project root.
 ## 1. Prepare
 
 1. Check the project: npm (a `package-lock.json`, no other lockfile), Node `>=24 <25 || >=26`, a GitHub remote or none. Anything else is unsupported: stop and tell the user.
-2. Start from a clean tree on a new branch, `harness-update/0.1.6`.
+2. Start from a clean tree on a new branch, `harness-update/0.2.0`.
 
 **Done when:** `git status` is clean on the new branch.
 
@@ -22,7 +22,7 @@ Work the steps in order. Run every command from the project root.
 2. Render into a new folder outside the project (`<render>`):
 
    ```bash
-   npx --yes @hancrafted/typescript-ai-harness@0.1.6 render <render> [--packs hmod]
+   npx --yes @hancrafted/typescript-ai-harness@0.2.0 render <render> [--packs hmod]
    ```
 
    In the typescript-ai-harness repo itself, the version is not published yet: run `npx tsx bin/typescript-ai-harness.mjs render <render>` instead.
