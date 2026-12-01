@@ -1,0 +1,116 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "minimumVersion": "3.51.0",
+  "entry": [
+    "**/*.test.{ts,tsx,mts,cts}",
+    "**/*.spec.{ts,tsx,mts,cts}",
+    "vitest.slow.config.ts",
+    "vitest.mutation.config.ts"
+  ],
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    ".worktrees/**",
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    ".archgate/**"
+  ],
+  "rules": {
+    "unused-exports": "off",
+    "unused-types": "off",
+    "unused-dependencies": "off",
+    "unused-dev-dependencies": "off",
+    "unused-optional-dependencies": "off",
+    "unused-enum-members": "off",
+    "unused-class-members": "off",
+    "duplicate-exports": "off",
+    "circular-dependencies": "error",
+    "unused-files": "error",
+    "unresolved-imports": "error",
+    "unlisted-dependencies": "error",
+    "dev-dependencies-in-production": "error",
+    "boundary-violation": "error"
+  },
+  "boundaries": {
+    "zones": [
+      {
+        "name": "tests",
+        "patterns": ["**/*.test.{ts,tsx,mts,cts}", "**/*.spec.{ts,tsx,mts,cts}"],
+        "publicFiles": []
+      },
+      {
+        "name": "verify",
+        "patterns": ["src/verify/**"],
+        "publicFiles": []
+      },
+      {
+        "name": "mutation",
+        "patterns": ["src/mutation/**"],
+        "publicFiles": []
+      },
+      {
+        "name": "src",
+        "patterns": ["src/**"],
+        "publicFiles": []
+      },
+      {
+        "name": "scripts",
+        "patterns": ["scripts/**"],
+        "publicFiles": []
+      },
+      {
+        "name": "bin",
+        "patterns": ["bin/**"],
+        "publicFiles": []
+      },
+      {
+        "name": "assets",
+        "patterns": ["assets/**"],
+        "publicFiles": []
+      }
+    ],
+    "rules": [
+      {
+        "from": "tests",
+        "allow": ["verify", "mutation", "src", "scripts", "bin", "assets"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "verify",
+        "allow": ["verify"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "mutation",
+        "allow": ["mutation", "verify"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "src",
+        "allow": ["src", "verify", "mutation"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "scripts",
+        "allow": ["scripts", "src"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "bin",
+        "allow": ["bin", "src"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "assets",
+        "allow": ["assets"],
+        "allowTypeOnly": []
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": true,
+      "allowUnmatched": ["*.config.{ts,mts,cts,js,mjs,cjs}"]
+    }
+  },
+  "ignoreDependencies": ["@clack/prompts"]
+}
