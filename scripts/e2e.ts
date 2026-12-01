@@ -106,6 +106,23 @@ function assertVerifyScripts(cwd: string): void {
   if (!existsSync(join(cwd, 'vitest.slow.config.ts'))) throw new Error('vitest.slow.config.ts is missing');
 }
 
+function assertHooks(cwd: string): void {
+  const preCommit = readFileSync(join(cwd, '.husky/pre-commit'), 'utf8');
+  const prePush = readFileSync(join(cwd, '.husky/pre-push'), 'utf8');
+  const expected: [string, string, string][] = [
+    [
+      'pre-commit',
+      preCommit,
+      '# harness:begin drive\nnode .agents/skills/drive/scripts/drive.ts guard\n# harness:end drive',
+    ],
+    ['pre-commit', preCommit, '# harness:begin checks\nnpm run -s verify:commit\n# harness:end checks'],
+    ['pre-push', prePush, '# harness:begin checks\nnpm run -s verify:push\n# harness:end checks'],
+  ];
+  for (const [hook, contents, block] of expected) {
+    if (!contents.includes(block)) throw new Error(`husky: ${hook} lacks managed block ${block.split('\n')[0]}`);
+  }
+}
+
 async function commitFixture(cwd: string): Promise<void> {
   await realExec('git', ['add', '-A'], { cwd });
   const identity = ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com'];
@@ -171,6 +188,7 @@ async function main(): Promise<void> {
     assertSkills(cwd);
     restoreHarnessRange(cwd);
     assertVerifyScripts(cwd);
+    assertHooks(cwd);
     assertClaudeSettings(cwd);
     assertWorkflows(cwd);
     await commitFixture(cwd);

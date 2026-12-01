@@ -81,7 +81,7 @@ describe('success cases', () => {
       '.oxlintrc.json': 'tool',
       '.claude/settings.json': 'merged',
       'AGENTS.md': 'block',
-      '.husky/pre-commit': 'tool',
+      '.husky/pre-commit': 'block',
       '.gitignore': 'lines',
       '.archgate/adrs/HADR-001-adr-content.md': 'tool',
       '.claude/rules/hadr-002-adr-layout-and-frontmatter.md': 'symlink',

@@ -92,8 +92,10 @@ describe('success cases', () => {
       expect(oxfmtConfig.sortImports).toBeDefined();
 
       expect(read('vitest.config.ts')).toContain("provider: 'v8'");
-      expect(read('.husky/pre-commit')).toBe('npm run -s verify:commit\n');
-      expect(read('.husky/pre-push')).toBe('npm run -s verify:push\n');
+      expect(read('.husky/pre-commit')).toBe(
+        '# harness:begin checks\nnpm run -s verify:commit\n# harness:end checks\n',
+      );
+      expect(read('.husky/pre-push')).toBe('# harness:begin checks\nnpm run -s verify:push\n# harness:end checks\n');
       expect(has('.husky/commit-msg')).toBe(false);
       expect(has('tsconfig.json')).toBe(true);
       expect(read('.gitignore')).toContain('node_modules/');
@@ -117,14 +119,26 @@ describe('success cases', () => {
       expect(has('tools/verify')).toBe(false);
     });
 
+    it('keeps user lines in a hook and refreshes only the managed block on a second run', async () => {
+      // ARRANGE
+      const answers = { integrations: ['husky'], husky: { hooks: ['pre-commit'] } } satisfies Answers;
+      await run(answers, { cwd, exec });
+      const first = read('.husky/pre-commit');
+      writeFileSync(join(cwd, '.husky/pre-commit'), `echo mine\n${first}echo also mine\n`);
+      // ACT
+      await run(answers, { cwd, exec, yes: true });
+      // ASSERT
+      expect(read('.husky/pre-commit')).toBe(`echo mine\n${first}echo also mine\n`);
+    });
+
     it('falls back to lint-staged and tsc in the hooks when verify is not selected', async () => {
       // ARRANGE
       await run({ integrations: ['husky'], husky: { hooks: ['pre-commit', 'pre-push'] } }, { cwd, exec });
       // ACT
       const actual = read('.husky/pre-commit');
       // ASSERT
-      expect(actual).toBe('npx lint-staged\n');
-      expect(read('.husky/pre-push')).toBe('npx tsc --noEmit\n');
+      expect(actual).toBe('# harness:begin checks\nnpx lint-staged\n# harness:end checks\n');
+      expect(read('.husky/pre-push')).toBe('# harness:begin checks\nnpx tsc --noEmit\n# harness:end checks\n');
       expect(readPkg().scripts.verify).toBeUndefined();
     });
 

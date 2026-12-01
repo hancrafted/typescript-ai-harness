@@ -209,7 +209,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(() => read('.husky/commit-msg')).toThrow();
       expect(read('.husky/pre-commit')).toBe(
-        '# harness:begin drive\nnode .agents/skills/drive/scripts/drive.ts guard\n# harness:end drive\nnpx lint-staged\n',
+        '# harness:begin drive\nnode .agents/skills/drive/scripts/drive.ts guard\n# harness:end drive\n\n# harness:begin checks\nnpx lint-staged\n# harness:end checks\n',
       );
     });
   });
