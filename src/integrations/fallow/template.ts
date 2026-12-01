@@ -59,7 +59,7 @@ export function fallowConfig(zoneGlobs: ZoneGlobs | undefined, hmod: boolean, ig
   const config: JsonObject = {
     $schema: './node_modules/fallow/schema.json',
     minimumVersion: FALLOW_VERSION,
-    entry: [...(hmod ? [PACKAGE_ENTRIES] : []), ...TEST_GLOBS],
+    entry: [...(hmod ? [PACKAGE_ENTRIES] : []), ...TEST_GLOBS, 'vitest.slow.config.ts'],
     ignorePatterns: ignores,
     rules: Object.fromEntries([
       ...severities(KNIP_OWNED, 'off'),

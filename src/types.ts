@@ -16,6 +16,7 @@ export type IntegrationId =
   | 'oxlint'
   | 'oxfmt'
   | 'vitest'
+  | 'verify'
   | 'husky'
   | 'knip'
   | 'fallow'
@@ -112,6 +113,9 @@ export type OxfmtChoice = Record<string, never>;
 /** vitest has no sub-options in the MVP. */
 export type VitestChoice = Record<string, never>;
 
+/** verify has no sub-options: the plans come from `harness.config.json` (#102). */
+export type VerifyChoice = Record<string, never>;
+
 /** The commit skill's `setup-husky` owns `.husky/commit-msg`, so it is not a choice here. */
 export type HuskyHook = 'pre-commit' | 'pre-push';
 export interface HuskyChoice {
@@ -144,6 +148,7 @@ export type SubChoice =
   | OxlintChoice
   | OxfmtChoice
   | VitestChoice
+  | VerifyChoice
   | HuskyChoice
   | KnipChoice
   | FallowChoice
@@ -164,6 +169,7 @@ export interface Answers {
   oxlint?: OxlintChoice;
   oxfmt?: OxfmtChoice;
   vitest?: VitestChoice;
+  verify?: VerifyChoice;
   husky?: HuskyChoice;
   knip?: KnipChoice;
   fallow?: FallowChoice;

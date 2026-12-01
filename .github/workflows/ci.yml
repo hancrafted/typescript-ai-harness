@@ -138,4 +138,7 @@ jobs:
           Invoke-WebRequest "https://github.com/archgate/cli/releases/download/v$v/archgate-win32-x64.zip" -OutFile $zip
           Expand-Archive -Path $zip -DestinationPath $bin -Force
           Remove-Item $zip
+      # Two concurrent test runs queue on the verify test lock, on Ubuntu and Windows.
+      - name: test lock serialises concurrent runs
+        run: npx vitest run src/verify/lock.process.test.ts
       - run: npm run e2e

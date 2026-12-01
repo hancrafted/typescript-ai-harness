@@ -4,12 +4,15 @@
 // script. It is the only check that proves the generated output works on the
 // host OS, so CI runs it on Ubuntu and Windows per PR and on macOS nightly.
 // Repo-local release tooling — never shipped into Target projects.
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { realExec } from '../src/exec';
+import { HARNESS_VERSION } from '../src/harness-config';
 import { registry } from '../src/integrations/registry';
 import { run } from '../src/run';
+import type { Exec } from '../src/types';
 
 const FIXTURE_FILES: Record<string, string> = {
   'package.json': `${JSON.stringify({ name: 'greenfield-fixture', version: '0.0.0', private: true, type: 'module' }, null, 2)}\n`,
@@ -73,6 +76,51 @@ function assertSkills(cwd: string): void {
     throw new Error('skills: .gitignore lacks local folders');
 }
 
+const HARNESS_PACKAGE = '@hancrafted/typescript-ai-harness';
+
+// The Target installs this package for its `verify` scripts. The version the generator names is
+// not published yet, so the e2e packs the working tree (a build plus `npm pack`) and installs that.
+function packHarness(into: string): string {
+  const shell = process.platform === 'win32';
+  const build = spawnSync('npm', ['run', 'build'], { stdio: 'inherit', shell });
+  if (build.status !== 0) throw new Error('npm run build failed');
+  const pack = spawnSync('npm', ['pack', '--silent', '--pack-destination', into], { encoding: 'utf8', shell });
+  if (pack.status !== 0) throw new Error(`npm pack failed: ${pack.stderr}`);
+  const file = pack.stdout.trim().split('\n').at(-1) ?? '';
+  return join(into, file);
+}
+
+function withLocalHarness(exec: Exec, tarball: string): Exec {
+  return (command, args, opts) =>
+    exec(
+      command,
+      args.map((arg) => (arg.startsWith(`${HARNESS_PACKAGE}@`) ? `file:${tarball}` : arg)),
+      opts,
+    );
+}
+
+function restoreHarnessRange(cwd: string): void {
+  const file = join(cwd, 'package.json');
+  const pkg = JSON.parse(readFileSync(file, 'utf8')) as { devDependencies: Record<string, string> };
+  pkg.devDependencies[HARNESS_PACKAGE] = `~${HARNESS_VERSION}`;
+  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+}
+
+function assertVerifyScripts(cwd: string): void {
+  const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+  for (const name of ['verify', 'verify:quick', 'verify:commit', 'verify:push']) {
+    if (!pkg.scripts[name]?.startsWith('typescript-ai-harness verify '))
+      throw new Error(`script ${name} does not call the verify subcommand`);
+  }
+  if (!existsSync(join(cwd, 'vitest.slow.config.ts'))) throw new Error('vitest.slow.config.ts is missing');
+}
+
+async function commitFixture(cwd: string): Promise<void> {
+  await realExec('git', ['add', '-A'], { cwd });
+  const identity = ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com'];
+  await realExec('git', [...identity, 'commit', '--quiet', '--no-verify', '-m', 'fixture'], { cwd });
+}
+
 // drive's setup merges its SubagentStart/Stop hooks into .claude/settings.json AFTER the CLI's
 // own merge, so both halves must be present at the end.
 interface ClaudeSettings {
@@ -107,20 +155,28 @@ function assertClaudeSettings(cwd: string): void {
 async function main(): Promise<void> {
   // Resolve the 8.3 short name Windows gives the temp dir (RUNNER~1): drive compares paths and would call the skill "outside this repo".
   const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-e2e-')));
+  const packs = mkdtempSync(join(tmpdir(), 'harness-e2e-pack-'));
   try {
+    const exec = withLocalHarness(realExec, packHarness(packs));
     seedFixture(cwd);
     await realExec('git', ['init', '--quiet'], { cwd });
     const log = (message: string): void => console.log(message);
     // No tracker port: the fixture has no GitHub remote, so the label commands are printed, never run.
-    const { notices } = await run({ integrations: registry.map((i) => i.id) }, { cwd, exec: realExec, yes: true, log });
+    const { notices } = await run({ integrations: registry.map((i) => i.id) }, { cwd, exec, yes: true, log });
     for (const notice of notices) console.log(`notice ${notice}`);
     assertToolchain(cwd);
     assertSkills(cwd);
+    restoreHarnessRange(cwd);
+    assertVerifyScripts(cwd);
     assertClaudeSettings(cwd);
+    await commitFixture(cwd);
     await realExec('npm', ['run', 'verify'], { cwd });
+    await realExec('npm', ['run', 'verify:quick'], { cwd });
+    await realExec('npm', ['run', 'verify:commit'], { cwd });
     console.log('✓ e2e: greenfield fixture generated, installed and verified');
   } finally {
     rmSync(cwd, { recursive: true, force: true });
+    rmSync(packs, { recursive: true, force: true });
   }
 }
 

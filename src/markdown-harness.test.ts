@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Detector } from './facts';
 import { run } from './run';
-import type { Answers, Exec } from './types';
+import type { Exec } from './types';
 
 // The generated root config is proven by the real `mh` binary (this repo's own
 // devDependency), run the way the Target's `check:docs` script runs it.
@@ -82,34 +82,6 @@ describe('markdown-harness — success cases', () => {
     // ASSERT
     expect(install?.args).toContain('--save-dev');
     expect(dep).toBe('@hancrafted/markdown-harness@~0.0.7');
-  });
-});
-
-describe('markdown-harness — fast lanes', () => {
-  it('runs check:docs in verify:commit and verify when husky composes them', async () => {
-    // ARRANGE
-    const integrations: Answers['integrations'] = ['archgate', 'markdown-harness', 'husky'];
-    // ACT
-    await run({ integrations }, { cwd, exec, detect: greenfield });
-    // ASSERT
-    const { scripts } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
-      scripts: Record<string, string>;
-    };
-    expect(scripts['verify:commit']).toContain('npm run check:docs');
-    expect(scripts.verify).toContain('npm run check:docs');
-  });
-
-  it('leaves check:docs out of the lanes when markdown-harness is not selected', async () => {
-    // ARRANGE
-    const integrations: Answers['integrations'] = ['husky'];
-    // ACT
-    await run({ integrations }, { cwd, exec, detect: greenfield });
-    // ASSERT
-    const { scripts } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
-      scripts: Record<string, string>;
-    };
-    expect(scripts['verify:commit']).not.toContain('check:docs');
-    expect(scripts.verify).not.toContain('check:docs');
   });
 });
 

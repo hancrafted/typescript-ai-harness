@@ -63,7 +63,7 @@ const npmInstall = (): { command: string; args: string[] } | undefined =>
   calls.find((c) => c.command === 'npm' && c.args[0] === 'install');
 
 const FULL: Answers = {
-  integrations: ['archgate', 'oxlint', 'oxfmt', 'vitest', 'knip', 'fallow', 'husky', 'trivy'],
+  integrations: ['archgate', 'oxlint', 'oxfmt', 'vitest', 'knip', 'fallow', 'verify', 'husky', 'trivy'],
   oxlint: { rules: ['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines'] },
   oxfmt: {},
   vitest: {},
@@ -86,8 +86,8 @@ describe('run — materialized files', () => {
     expect(oxfmtConfig.sortImports).toBeDefined();
 
     expect(read('vitest.config.ts')).toContain("provider: 'v8'");
-    expect(read('.husky/pre-commit')).toContain('verify:commit');
-    expect(read('.husky/pre-push')).toContain('npm run verify');
+    expect(read('.husky/pre-commit')).toBe('npm run -s verify:commit\n');
+    expect(read('.husky/pre-push')).toBe('npm run -s verify:push\n');
     expect(has('.husky/commit-msg')).toBe(false); // the commit skill's setup-husky owns it
     expect(has('tsconfig.json')).toBe(true);
     expect(read('.gitignore')).toContain('node_modules/');
@@ -131,29 +131,30 @@ describe('run — package.json surgical merge', () => {
 });
 
 describe('run — cross-Integration composition', () => {
-  it('verify / verify:commit contain only the selected Integrations', async () => {
-    await run(
-      {
-        integrations: ['oxlint', 'vitest', 'husky'],
-        oxlint: { rules: ['complexity'] },
-        vitest: {},
-        husky: { hooks: ['pre-commit', 'pre-push'] },
-      },
-      { cwd, exec },
-    );
-    const pkg = readPkg();
-    expect(pkg.scripts.verify).toBe('oxlint --type-aware . && tsc --noEmit && vitest run');
-    expect(pkg.scripts['verify:commit']).toBe('lint-staged && tsc --noEmit && vitest run');
+  it('calls the verify subcommand from the scripts and the hooks, with no verify source in the Target', async () => {
+    await run(FULL, { cwd, exec });
+    const { scripts } = readPkg();
+    expect(scripts.verify).toBe('typescript-ai-harness verify verify');
+    expect(scripts['verify:quick']).toBe('typescript-ai-harness verify quick');
+    expect(scripts['verify:commit']).toBe('typescript-ai-harness verify commit');
+    expect(scripts['verify:push']).toBe('typescript-ai-harness verify push');
+    expect(npmInstall()?.args.some((arg) => arg.startsWith('@hancrafted/typescript-ai-harness@'))).toBe(true);
+    expect(has('tools/verify')).toBe(false);
   });
 
-  it('lint-staged runs oxfmt and non-type-aware oxlint only; verify runs oxlint type-aware once', async () => {
+  it('falls back to lint-staged and tsc in the hooks when verify is not selected', async () => {
+    await run({ integrations: ['husky'], husky: { hooks: ['pre-commit', 'pre-push'] } }, { cwd, exec });
+    expect(read('.husky/pre-commit')).toBe('npx lint-staged\n');
+    expect(read('.husky/pre-push')).toBe('npx tsc --noEmit\n');
+    expect(readPkg().scripts.verify).toBeUndefined();
+  });
+
+  it('lint-staged runs oxfmt and non-type-aware oxlint only', async () => {
     await run(FULL, { cwd, exec });
     const staged = JSON.stringify(JSON.parse(read('.lintstagedrc.json')));
     expect(staged).toContain('oxlint --fix');
     expect(staged).toContain('oxfmt --write');
     expect(staged).not.toContain('--type-aware');
-    expect(readPkg().scripts.verify).toContain('oxlint --type-aware .');
-    expect(readPkg().scripts['verify:commit']).not.toContain('oxlint');
   });
 
   it('excludes the tool-owned archgate code from oxfmt only when archgate is selected', async () => {
@@ -166,17 +167,14 @@ describe('run — cross-Integration composition', () => {
 });
 
 describe('run — knip integration', () => {
-  it('installs knip, writes knip.json, adds the script, and joins the verify chain', async () => {
+  it('installs knip, writes knip.json, adds the script, ', async () => {
     await run(FULL, { cwd, exec });
     expect(npmInstall()?.args).toContain('knip');
     expect(readPkg().scripts.knip).toBe('knip');
-    // Composed by husky as a pre-push gate (not verify:commit, not lint-staged).
-    expect(readPkg().scripts.verify).toContain('&& knip');
-    expect(readPkg().scripts['verify:commit']).not.toContain('knip');
     // archgate is selected in FULL, so its executed-but-unimported rules files
     // are declared as entry points (ADR-0008 cross-Integration composition).
     const config = JSON.parse(read('knip.json'));
-    expect(config.entry).toEqual(['.archgate/adrs/*.rules.ts']);
+    expect(config.entry).toEqual(['.archgate/adrs/*.rules.ts', 'vitest.slow.config.ts']);
     expect(config.project).toContain('.archgate/**/*.ts');
     expect(config.ignoreExportsUsedInFile).toBe(true);
   });
@@ -190,12 +188,10 @@ describe('run — knip integration', () => {
 });
 
 describe('run — fallow integration', () => {
-  it('installs fallow, writes its config, ignores its cache, and joins the verify chain', async () => {
+  it('installs fallow, writes its config, ignores its cache, ', async () => {
     await run(FULL, { cwd, exec });
     expect(npmInstall()?.args).toContain('fallow@3.51.0');
     expect(readPkg().scripts.boundaries).toBe('fallow dead-code');
-    expect(readPkg().scripts.verify).toContain('&& npm run boundaries');
-    expect(readPkg().scripts['verify:commit']).not.toContain('boundaries');
     expect(read('.gitignore')).toContain('.fallow/');
     const config = JSON.parse(read('.fallowrc.json'));
     expect(config.boundaries.coverage.requireAllFiles).toBe(true);
@@ -231,7 +227,7 @@ describe('run — trivy integration', () => {
     // trivy is a standalone binary, not an npm package, and stays out of verify.
     expect(npmInstall()?.args).not.toContain('trivy');
     expect(readPkg().scripts.trivy).toBeUndefined();
-    expect(readPkg().scripts.verify).not.toContain('trivy');
+    expect(JSON.stringify(readPkg().scripts)).not.toContain('trivy');
   });
 });
 

@@ -10,6 +10,7 @@ import { oxfmt } from './oxfmt';
 import { oxlint } from './oxlint';
 import { skills } from './skills';
 import { trivy } from './trivy';
+import { verify } from './verify';
 import { vitest } from './vitest';
 
 /**
@@ -20,7 +21,7 @@ import { vitest } from './vitest';
  * no run-command, so their position is free; knip sits with the code-quality
  * checks, markdown-harness adds a
  * script only, agent-docs writes docs and asks the tracker for labels, and trivy (CI-only) trails at the end. Adding an Integration = new
- * folder + one line here. claude-settings merges `.claude/settings.json` before skills, whose drive setup adds its hooks to the same file. skills follows husky: its commands need the husky
+ * folder + one line here. verify precedes husky: the hooks call its scripts. claude-settings merges `.claude/settings.json` before skills, whose drive setup adds its hooks to the same file. skills follows husky: its commands need the husky
  * folder (`npx husky`) and run drive's setup and the commit gate after it.
  */
 export const registry: Integration[] = [
@@ -32,6 +33,7 @@ export const registry: Integration[] = [
   fallow,
   markdownHarness,
   agentDocs,
+  verify,
   claudeSettings,
   husky,
   skills,

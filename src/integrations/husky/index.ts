@@ -1,19 +1,19 @@
 import { multiselect } from '@clack/prompts';
 import { orExit } from '../../prompt-util';
 import type { Action, HuskyChoice, HuskyHook, Integration } from '../../types';
-import { hookBody, lintStagedConfig, verifyCommitScript, verifyScript } from './template';
+import { hookBody, lintStagedConfig } from './template';
 
 const HOOK_OPTIONS: { value: HuskyHook; label: string; hint: string }[] = [
-  { value: 'pre-commit', label: 'pre-commit', hint: 'verify:commit — autofix staged + full-repo correctness' },
-  { value: 'pre-push', label: 'pre-push', hint: 'verify — full-repo checks, no mutation' },
+  { value: 'pre-commit', label: 'pre-commit', hint: 'verify commit — autofix staged + checks' },
+  { value: 'pre-push', label: 'pre-push', hint: 'verify push — full checks, slow lane for the branch' },
 ];
 
 const DEFAULT_HOOKS: HuskyHook[] = ['pre-commit', 'pre-push'];
 
 /**
  * husky owns cross-Integration composition (ADR-0004/0007): it assembles the
- * `verify` / `verify:commit` scripts and `.lintstagedrc.json` from the overall
- * selection. Sets `prepare: husky` in the target so hooks are wired on install
+ * hooks and `.lintstagedrc.json` from the overall selection; the hooks call the
+ * scripts of the verify Integration. Sets `prepare: husky` in the target so hooks are wired on install
  * (the tool's own repo guards `prepare` separately — see ADR-0001 / US-36).
  */
 export const husky: Integration = {
@@ -40,11 +40,7 @@ export const husky: Integration = {
       {
         kind: 'mergePackageJson',
         patch: {
-          scripts: {
-            prepare: 'husky',
-            verify: verifyScript(ctx.selected),
-            'verify:commit': verifyCommitScript(ctx.selected),
-          },
+          scripts: { prepare: 'husky' },
         },
       },
       { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(ctx.selected), overwrite: true },

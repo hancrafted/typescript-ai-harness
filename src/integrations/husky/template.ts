@@ -2,42 +2,6 @@ import { applyManagedBlock } from '../../managed-block';
 import type { HuskyHook, IntegrationId } from '../../types';
 import { DRIVE_GUARD } from '../skills/template';
 
-/**
- * `verify` (pre-push, and the command the AI runs while working): full-repo
- * checks, no mutation. Composed only from the selected Integrations (ADR-0007);
- * `tsc --noEmit` always runs.
- */
-export function verifyScript(selected: IntegrationId[]): string {
-  const steps: [IntegrationId | undefined, string][] = [
-    ['archgate', 'archgate check'],
-    ['markdown-harness', 'npm run check:docs'],
-    ['oxlint', 'oxlint --type-aware .'],
-    ['oxfmt', 'oxfmt --check .'],
-    [undefined, 'tsc --noEmit'],
-    ['vitest', 'vitest run'],
-    ['knip', 'knip'],
-    ['fallow', 'npm run boundaries'],
-  ];
-  return steps
-    .filter(([id]) => id === undefined || selected.includes(id))
-    .map(([, command]) => command)
-    .join(' && ');
-}
-
-/**
- * `verify:commit` (pre-commit): staged autofix via lint-staged, then full-repo
- * correctness. `tsc --noEmit` runs here too — every commit must be provably
- * green because git history is project memory (ADR-0007).
- */
-export function verifyCommitScript(selected: IntegrationId[]): string {
-  const parts: string[] = ['lint-staged'];
-  if (selected.includes('archgate')) parts.push('archgate check');
-  if (selected.includes('markdown-harness')) parts.push('npm run check:docs');
-  parts.push('tsc --noEmit');
-  if (selected.includes('vitest')) parts.push('vitest run');
-  return parts.join(' && ');
-}
-
 const q = (command: string): string => `"${command}"`;
 
 /**
@@ -58,14 +22,25 @@ export function lintStagedConfig(selected: IntegrationId[]): string {
   return `{\n${entries.map((entry) => `  ${entry}`).join(',\n')}\n}\n`;
 }
 
-/** The `.husky/pre-commit` text: drive's guard line sits in a managed block (drive finds it and leaves the file alone), then the fast lane. */
+/** The hook commands: the `verify` plans when selected, else the bare minimum a hook can still guarantee. */
+const COMMANDS: Record<HuskyHook, { withVerify: string; without: string }> = {
+  'pre-commit': { withVerify: 'npm run -s verify:commit\n', without: 'npx lint-staged\n' },
+  'pre-push': { withVerify: 'npm run -s verify:push\n', without: 'npx tsc --noEmit\n' },
+};
+
+function hookCommand(hook: HuskyHook, selected: IntegrationId[]): string {
+  const { withVerify, without } = COMMANDS[hook];
+  return selected.includes('verify') ? withVerify : without;
+}
+
+/** The `.husky/pre-commit` text: drive's guard line sits in a managed block (drive finds it and leaves the file alone), then the fast plan. */
 function preCommitHook(selected: IntegrationId[]): string {
-  const verify = 'npm run verify:commit\n';
+  const verify = hookCommand('pre-commit', selected);
   if (!selected.includes('skills')) return verify;
   return `${applyManagedBlock(undefined, { body: DRIVE_GUARD, comment: 'hash', name: 'drive' })}${verify}`;
 }
 
 /** Body written to each `.husky/<hook>` file. */
 export function hookBody(hook: HuskyHook, selected: IntegrationId[]): string {
-  return hook === 'pre-commit' ? preCommitHook(selected) : 'npm run verify\n';
+  return hook === 'pre-commit' ? preCommitHook(selected) : hookCommand(hook, selected);
 }

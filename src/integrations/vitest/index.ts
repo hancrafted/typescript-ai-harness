@@ -1,8 +1,8 @@
 import type { Integration } from '../../types';
-import { vitestConfig } from './template';
+import { vitestConfig, vitestSlowConfig } from './template';
 
 /**
- * Minimal vitest setup: `vitest.config.ts`, `test` / `test:watch` scripts, and a
+ * Minimal vitest setup: `vitest.config.ts`, the slow-lane config, `test` / `test:watch` scripts, and a
  * `coverage/` gitignore entry. No sub-options in the MVP.
  */
 export const vitest: Integration = {
@@ -15,6 +15,7 @@ export const vitest: Integration = {
     return [
       { kind: 'installDeps', dev: [...this.devDependencies] },
       { kind: 'writeFile', path: 'vitest.config.ts', contents: vitestConfig(), overwrite: true },
+      { kind: 'writeFile', path: 'vitest.slow.config.ts', contents: vitestSlowConfig(), overwrite: true },
       { kind: 'mergePackageJson', patch: { scripts: { test: 'vitest run', 'test:watch': 'vitest watch' } } },
       { kind: 'appendLines', path: '.gitignore', lines: ['coverage/'] },
     ];
