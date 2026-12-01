@@ -51,7 +51,8 @@ export class HarnessStop extends Error {
   }
 }
 
-const UPDATE_SKILL = 'the harness update skill (npx skills add hancrafted/typescript-ai-harness)';
+const UPDATE_SKILL =
+  'the harness-update agent skill (npx skills add hancrafted/typescript-ai-harness --skill harness-update)';
 
 /** Throws {@link HarnessStop} unless the Target is a supported, greenfield project. */
 export function assertCanApply(facts: Facts): void {
