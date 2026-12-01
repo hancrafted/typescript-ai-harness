@@ -14,7 +14,9 @@
     "node_modules/**",
     "dist/**",
     "coverage/**",
-    ".archgate/**"
+    ".archgate/**",
+    "src/test-git.ts",
+    "vitest.setup.ts"
   ],
   "rules": {
     "unused-exports": "off",

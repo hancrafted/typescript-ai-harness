@@ -153,6 +153,19 @@ describe('success cases', () => {
     });
   });
 
+  describe('run — vitest integration', () => {
+    it('ships a setup file that clears the repository variables, used by every vitest config', async () => {
+      // ARRANGE
+      const configs = ['vitest.config.ts', 'vitest.slow.config.ts', 'vitest.build.config.ts'];
+      // ACT
+      await run(FULL, { cwd, exec });
+      // ASSERT
+      expect(read('vitest.setup.ts')).toContain("'GIT_DIR'");
+      expect(read('vitest.setup.ts')).toContain('delete process.env[name]');
+      for (const config of configs) expect(read(config)).toContain("setupFiles: ['./vitest.setup.ts']");
+    });
+  });
+
   describe('run — knip integration', () => {
     it('installs knip, writes knip.json, adds the script, ', async () => {
       // ARRANGE
