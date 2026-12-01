@@ -48,6 +48,7 @@
   "devDependencies": {
     "@clack/prompts": "^1.7.0",
     "@eslint/js": "^10.0.1",
+    "@hancrafted/markdown-harness": "~0.0.7",
     "@types/node": "^26.1.1",
     "@vitest/coverage-v8": "^4.1.10",
     "archgate": "^0.62.0",
