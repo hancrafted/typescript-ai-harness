@@ -2,6 +2,71 @@
   "autoMemoryEnabled": false,
   "agent": "archgate:developer",
   "enabledPlugins": {
-    "mattpocock-skills@claude-plugins-official": true
+    "archgate@archgate": true
+  },
+  "extraKnownMarketplaces": {
+    "archgate": {
+      "source": {
+        "source": "git",
+        "url": "https://plugins.archgate.dev/archgate.git"
+      }
+    }
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm run verify*)",
+      "Bash(git worktree *)",
+      "Bash(gh issue view*)",
+      "Bash(gh issue list*)",
+      "Bash(gh issue create*)",
+      "Bash(gh issue edit*)",
+      "Bash(gh issue comment*)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr list*)",
+      "Bash(gh pr create*)",
+      "Bash(gh pr checks*)",
+      "Bash(gh pr diff*)",
+      "Bash(gh label list*)",
+      "Bash(gh run view*)",
+      "Bash(gh run list*)",
+      "Bash(node .agents/skills/drive/scripts/*)",
+      "Bash(npx typescript-ai-harness verify*)",
+      "Bash(typescript-ai-harness verify*)",
+      "Skill(archgate:architect)",
+      "Skill(archgate:quality-manager)",
+      "Skill(archgate:adr-author)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Bash(cat .env*)",
+      "Bash(grep * .env*)"
+    ]
+  },
+  "hooks": {
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.agents/skills/drive/scripts/harness/claude/adapter.ts\" start",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.agents/skills/drive/scripts/harness/claude/adapter.ts\" stop",
+            "async": true
+          }
+        ]
+      }
+    ]
   }
 }
