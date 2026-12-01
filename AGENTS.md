@@ -56,6 +56,8 @@ Two ADR systems coexist, deliberately:
 
 **For now they are separate entities.** End state: archgate ADRs are the single source of truth for ADRs — they both steer the LLM and enforce deterministic governance via `rules.ts`. Design ADRs in `docs/decision-records/` are converted into archgate ADRs later; until conversion, `docs/decision-records/` holds the canonical design record. Do not conflate the two homes.
 
+This repo ships the optional `HMOD` pack but does not adopt it: the CLI source is flat, so `adrExemptions` keeps `HMOD-001` off `src/**`. That exemption is permanent, not a backlog item.
+
 <!-- harness:begin -->
 
 ## Harness rules

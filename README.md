@@ -48,8 +48,10 @@ you don't need to run `npm init`.
 
 ### 2. Choose your integrations
 
-You'll get a multiselect with **all nine preselected**. Press <kbd>Enter</kbd> to take
-the full harness, or use the arrow keys + <kbd>Space</kbd> to deselect any you don't want:
+The first question offers the **full harness (recommended)**: every integration below with its
+recommended sub-options, and no further questions. Choose "Choose integrations and options"
+instead to get a multiselect with **all of them preselected**; use the arrow keys +
+<kbd>Space</kbd> to deselect any you don't want:
 
 | Integration                                                                        | What it sets up                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -98,8 +100,8 @@ npx @hancrafted/typescript-ai-harness --yes
 ```
 
 `--yes` skips every prompt — the integrations multiselect and each integration's
-sub-options — and applies the full harness with defaults: all five integrations,
-the core ADR pack only, all five oxlint clean-code rules, husky's `pre-commit` + `pre-push` hooks. It still prints the plan
+sub-options — and applies the full preset: every integration,
+the core ADR pack only (the optional HMOD pack presumes a module layout, so it stays opt-in), all five oxlint clean-code rules, husky's `pre-commit` + `pre-push` hooks. It still prints the plan
 summary before applying, but never blocks for input. Combine with `--dry-run` to
 preview the default plan non-interactively without applying it.
 
@@ -185,13 +187,19 @@ repo (so a staged change can never commit a red tree).
 
 ---
 
-## Notes & current limitations
+## Known limits
 
 - **Distribution.** Published to npm as `@hancrafted/typescript-ai-harness` — a single
   bundled file with **zero runtime dependencies**. Contributors still run the source
   directly through [tsx](https://www.npmjs.com/package/tsx) via the git-spec dev inner
   loop; only the _published_ `bin` points at the bundle.
-- **npm only.** pnpm / yarn / bun detection is not implemented.
+- **Greenfield only.** On a project that already has a harness or toolchain, the CLI stops before
+  any write and points to the `harness-update` skill (see "Update an existing project").
+- **Known limits.** 0.2.0 supports GitHub (or no remote), npm, husky and Node `>=24 <25 || >=26`,
+  on Windows, Linux and macOS. pnpm, yarn, bun, GitLab and Bitbucket stop with a message. The
+  skills setup needs network access and `sh` (Git Bash on Windows). TypeScript 7 is the default;
+  a project with a tool that needs the compiler API (ts-jest, typedoc, vue-tsc, Angular, Next,
+  tsup `dts`) gets TypeScript 6 and a notice. HMOD (module structure) is opt-in.
 - **Harness ADR packs.** The archgate integration copies the harness ADRs from this repo's
   core bundle. They live in reserved domains — `HADR-` (ADRs), `HCODE-` (code), `HDEP-`
   (dependencies), `HTEST-` (tests) and the optional `HMOD-` (module structure) — so they never
@@ -231,9 +239,9 @@ continuously exercised against a real project (itself).
 
 ```bash
 npm install        # install the harness devDependencies
-npm run verify     # prettier --check . && eslint . && tsc --noEmit && vitest run && knip && archgate check (this repo's own chain)
+npm run verify     # the verify plan: archgate, docs, oxfmt, oxlint, tsc, vitest, knip, fallow boundaries
 npm test           # vitest run
-npm run format     # prettier --write .
+npm run format     # oxfmt .
 npm run knip       # unused files / deps / exports (also shipped to targets as the knip integration)
 npm run build      # bundle src/cli.ts -> dist/cli.mjs (the published bin)
 npm run smoke      # boot-smoke the built bundle (--dry-run --yes); run after build
@@ -287,13 +295,13 @@ npm run build && npm run smoke
 Three GitHub Actions workflows split CI **one concern per file** (ADR-0009), each with its
 own trigger and its own least-privilege token:
 
-| Workflow           | Concern     | Runs on                               | What it does                                                                                                                                                                                           |
-| ------------------ | ----------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`ci.yml`**       | Correctness | push to `main` · every PR             | `verify` as one **named step per check** (in cheapest-/likeliest-to-fail-first order — `prettier → eslint → tsc → vitest → knip → archgate`), then `build` + `boot-smoke` of the bundle. Node 24 only. |
-| **`security.yml`** | Security    | every PR · **weekly** (Mon 03:00 UTC) | A **Trivy** filesystem scan — vulnerable deps, leaked secrets, misconfig. Reports all severities, **fails on HIGH/CRITICAL**. No `npm ci`, so it runs in parallel with `verify`.                       |
-| **`publish.yml`**  | Release     | `v*` git tag                          | Re-runs `verify` **and** the Trivy gate, then `build` + `npm publish` with provenance. A release is a strict superset of the merge gate.                                                               |
+| Workflow           | Concern     | Runs on                               | What it does                                                                                                                                                                                                                          |
+| ------------------ | ----------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`ci.yml`**       | Correctness | push to `main` · every PR             | `verify` as one **named step per check** (in cheapest-/likeliest-to-fail-first order — `verify static` → `verify unit` → `build`, then `bundle` and `e2e`, gated by `gate`), then `build` + `boot-smoke` of the bundle. Node 24 only. |
+| **`security.yml`** | Security    | every PR · **weekly** (Mon 03:00 UTC) | A **Trivy** filesystem scan — vulnerable deps, leaked secrets, misconfig. Reports all severities, **fails on HIGH/CRITICAL**. No `npm ci`, so it runs in parallel with `verify`.                                                      |
+| **`publish.yml`**  | Release     | `v*` git tag                          | Re-runs `verify` **and** the Trivy gate, then `build` + `npm publish` with provenance. A release is a strict superset of the merge gate.                                                                                              |
 
-The organising rule: **deterministic checks** (`prettier`, `eslint`, `tsc`, `vitest`, `knip`,
+The organising rule: **deterministic checks** (`oxfmt`, `oxlint`, `tsc`, `vitest`, `knip`,
 `archgate` — same source in, same result out) run on push, PR, and release; the **time-varying
 security scan** (its verdict depends on an external CVE feed) concentrates on PRs, at release,
 and on a weekly schedule — never on a work-in-progress push, so the inner loop stays fast. The
