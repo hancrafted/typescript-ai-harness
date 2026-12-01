@@ -4,9 +4,7 @@
   "buildScript": "build",
   "extraVerifySteps": [],
   "adrExemptions": {
-    "HMOD-001": ["src/**/*.ts"],
-    "HTEST-001": ["src/apply.test.ts"],
-    "HTEST-002": ["src/**/*.ts", "scripts/**/*.ts"]
+    "HMOD-001": ["src/**/*.ts"]
   },
   "jsdocGlobs": [],
   "zoneGlobs": {

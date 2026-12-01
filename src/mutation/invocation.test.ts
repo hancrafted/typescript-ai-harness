@@ -6,10 +6,11 @@ import type { MutationSettings } from '../verify/types';
 import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation';
 
 const settings: MutationSettings = { minScore: 70, timeBudgetSeconds: 300 };
+
 const facts = { mergeBase: 'abc123', hasRunnerConfig: true };
 
-describe('invocation', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('invocation', () => {
     it('limits the advisory run to the code changed since the merge-base, with the time cap', () => {
       // ARRANGE
       const mode = 'advisory';
@@ -53,42 +54,7 @@ describe('invocation', () => {
     });
   });
 
-  describe('failure cases', () => {
-    it('never passes a score threshold to the advisory run', () => {
-      // ARRANGE
-      const mode = 'advisory';
-      // ACT
-      const { args } = invocation(mode, settings, facts);
-      // ASSERT
-      expect(args).not.toContain('--min-score');
-    });
-  });
-
-  describe('edge cases', () => {
-    it('mutates the whole codebase under the cap when there is no merge-base, and says so', () => {
-      // ARRANGE
-      const noBase = { ...facts, mergeBase: null };
-      // ACT
-      const { args, notes } = invocation('advisory', settings, noBase);
-      // ASSERT
-      expect(args).toContain('--all');
-      expect(args).toContain('--time-budget');
-      expect(notes.join(' ')).toContain('no merge-base');
-    });
-
-    it('leaves out the runner config when the Target has none', () => {
-      // ARRANGE
-      const without = { ...facts, hasRunnerConfig: false };
-      // ACT
-      const { args } = invocation('advisory', settings, without);
-      // ASSERT
-      expect(args).not.toContain('--runner-config');
-    });
-  });
-});
-
-describe('outcome', () => {
-  describe('success cases', () => {
+  describe('outcome', () => {
     it('passes the gate at or above the threshold', () => {
       // ARRANGE
       const fallowCode = 0;
@@ -109,7 +75,31 @@ describe('outcome', () => {
     });
   });
 
-  describe('failure cases', () => {
+  describe('cacheDirectory', () => {
+    it('puts the cache in the git common directory that every worktree shares', () => {
+      // ARRANGE
+      const common = path.join('/repo', '.git');
+      // ACT
+      const dir = cacheDirectory(common, false);
+      // ASSERT
+      expect(dir).toBe(path.join(common, 'harness-cache', 'fallow'));
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('invocation', () => {
+    it('never passes a score threshold to the advisory run', () => {
+      // ARRANGE
+      const mode = 'advisory';
+      // ACT
+      const { args } = invocation(mode, settings, facts);
+      // ASSERT
+      expect(args).not.toContain('--min-score');
+    });
+  });
+
+  describe('outcome', () => {
     it('fails the gate under the threshold', () => {
       // ARRANGE
       const fallowCode = 1;
@@ -141,31 +131,7 @@ describe('outcome', () => {
     });
   });
 
-  describe('edge cases', () => {
-    it('does not block the advisory run on a gate-style exit code 1', () => {
-      // ARRANGE
-      const fallowCode = 1;
-      // ACT
-      const result = outcome('advisory', settings, fallowCode);
-      // ASSERT
-      expect(result.code).toBe(0);
-    });
-  });
-});
-
-describe('cacheDirectory', () => {
-  describe('success cases', () => {
-    it('puts the cache in the git common directory that every worktree shares', () => {
-      // ARRANGE
-      const common = path.join('/repo', '.git');
-      // ACT
-      const dir = cacheDirectory(common, false);
-      // ASSERT
-      expect(dir).toBe(path.join(common, 'harness-cache', 'fallow'));
-    });
-  });
-
-  describe('failure cases', () => {
+  describe('cacheDirectory', () => {
     it('uses the default cache outside git, where nothing is shared', () => {
       // ARRANGE
       const common = null;
@@ -175,8 +141,43 @@ describe('cacheDirectory', () => {
       expect(dir).toBeNull();
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('invocation', () => {
+    it('mutates the whole codebase under the cap when there is no merge-base, and says so', () => {
+      // ARRANGE
+      const noBase = { ...facts, mergeBase: null };
+      // ACT
+      const { args, notes } = invocation('advisory', settings, noBase);
+      // ASSERT
+      expect(args).toContain('--all');
+      expect(args).toContain('--time-budget');
+      expect(notes.join(' ')).toContain('no merge-base');
+    });
+
+    it('leaves out the runner config when the Target has none', () => {
+      // ARRANGE
+      const without = { ...facts, hasRunnerConfig: false };
+      // ACT
+      const { args } = invocation('advisory', settings, without);
+      // ASSERT
+      expect(args).not.toContain('--runner-config');
+    });
+  });
+
+  describe('outcome', () => {
+    it('does not block the advisory run on a gate-style exit code 1', () => {
+      // ARRANGE
+      const fallowCode = 1;
+      // ACT
+      const result = outcome('advisory', settings, fallowCode);
+      // ASSERT
+      expect(result.code).toBe(0);
+    });
+  });
+
+  describe('cacheDirectory', () => {
     it('uses the default cache in CI, which the workflow restores', () => {
       // ARRANGE
       const common = path.join('/repo', '.git');

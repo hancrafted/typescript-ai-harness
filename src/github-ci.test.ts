@@ -17,12 +17,14 @@ const facts = (defaultBranch: string): Facts => ({
   apiDependentTools: [],
   existing: [],
 });
+
 const detectBranch =
   (branch: string): Detector =>
   async () =>
     facts(branch);
 
 const exec: Exec = async () => undefined;
+
 const FULL: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'github-ci'];
 
 interface Step {
@@ -33,12 +35,14 @@ interface Step {
   if?: string;
   with?: Record<string, unknown>;
 }
+
 interface Job {
   needs?: string | string[];
   if?: string;
   steps: Step[];
   permissions?: Record<string, string>;
 }
+
 interface Workflow {
   on: { push?: { branches: string[] }; schedule?: unknown[]; pull_request?: unknown };
   concurrency: { group: string; 'cancel-in-progress': string | boolean };
@@ -46,8 +50,10 @@ interface Workflow {
 }
 
 const stepsOf = (workflow: Workflow): Step[] => Object.values(workflow.jobs).flatMap((job) => job.steps);
+
 const usesCache = (job: Job, path: string): boolean =>
   job.steps.some((step) => step.uses?.startsWith('actions/cache@') && step.with?.path === path);
+
 const runs = (job: Job | undefined, text: string): boolean =>
   (job?.steps ?? []).some((step) => step.run?.includes(text));
 
@@ -121,9 +127,11 @@ function shellProblems(workflow: Workflow): string[] {
 }
 
 let cwd: string;
+
 beforeEach(() => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-github-ci-'));
 });
+
 afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
@@ -136,174 +144,182 @@ async function generate(integrations: IntegrationId[], branch = 'main'): Promise
   return { ci: read('ci'), nightly: read('nightly') };
 }
 
-describe('github-ci — success cases', () => {
-  it('writes ci.yml with the four jobs, the plans and the caches', async () => {
-    // ARRANGE
-    const integrations = FULL;
-    // ACT
-    const { ci } = await generate(integrations);
-    // ASSERT
-    expect(ciProblems(ci)).toEqual([]);
-    expect(Object.keys(ci.jobs)).toEqual(['static', 'unit', 'build', 'gate']);
-  });
+describe('success cases', () => {
+  describe('github-ci', () => {
+    it('writes ci.yml with the four jobs, the plans and the caches', async () => {
+      // ARRANGE
+      const integrations = FULL;
+      // ACT
+      const { ci } = await generate(integrations);
+      // ASSERT
+      expect(ciProblems(ci)).toEqual([]);
+      expect(Object.keys(ci.jobs)).toEqual(['static', 'unit', 'build', 'gate']);
+    });
 
-  it('writes nightly.yml with the slow lane, the budget and an issue on failure', async () => {
-    // ARRANGE
-    const integrations = FULL;
-    // ACT
-    const { nightly } = await generate(integrations);
-    // ASSERT
-    expect(nightlyProblems(nightly)).toEqual([]);
-  });
+    it('writes nightly.yml with the slow lane, the budget and an issue on failure', async () => {
+      // ARRANGE
+      const integrations = FULL;
+      // ACT
+      const { nightly } = await generate(integrations);
+      // ASSERT
+      expect(nightlyProblems(nightly)).toEqual([]);
+    });
 
-  it('adds the mutation gate to the nightly run, and the issue report waits for it', async () => {
-    // ARRANGE
-    const integrations = FULL;
-    // ACT
-    const { nightly } = await generate(integrations);
-    // ASSERT
-    expect(mutationProblems(nightly)).toEqual([]);
-    expect(nightly.jobs.report?.needs).toContain('mutation');
-  });
+    it('adds the mutation gate to the nightly run, and the issue report waits for it', async () => {
+      // ARRANGE
+      const integrations = FULL;
+      // ACT
+      const { nightly } = await generate(integrations);
+      // ASSERT
+      expect(mutationProblems(nightly)).toEqual([]);
+      expect(nightly.jobs.report?.needs).toContain('mutation');
+    });
 
-  it('cancels older runs of a branch but never a run of the detected default branch', async () => {
-    // ARRANGE
-    const branch = 'trunk';
-    // ACT
-    const { ci } = await generate(FULL, branch);
-    // ASSERT
-    expect(ci.on.push?.branches).toEqual([branch]);
-    expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/trunk' }}");
-  });
+    it('cancels older runs of a branch but never a run of the detected default branch', async () => {
+      // ARRANGE
+      const branch = 'trunk';
+      // ACT
+      const { ci } = await generate(FULL, branch);
+      // ASSERT
+      expect(ci.on.push?.branches).toEqual([branch]);
+      expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/trunk' }}");
+    });
 
-  it('keeps every step free of POSIX shell code', async () => {
-    // ARRANGE
-    const integrations = FULL;
-    // ACT
-    const { ci, nightly } = await generate(integrations);
-    // ASSERT
-    expect([...shellProblems(ci), ...shellProblems(nightly)]).toEqual([]);
-  });
+    it('keeps every step free of POSIX shell code', async () => {
+      // ARRANGE
+      const integrations = FULL;
+      // ACT
+      const { ci, nightly } = await generate(integrations);
+      // ASSERT
+      expect([...shellProblems(ci), ...shellProblems(nightly)]).toEqual([]);
+    });
 
-  it('decides the build job from the build script at run time, with Node and no shell', async () => {
-    // ARRANGE
-    const { ci } = await generate(FULL);
-    // ACT
-    const detect = ci.jobs.static?.steps.find((step) => step.run?.includes('scripts'));
-    // ASSERT
-    expect(detect?.shell).toBe('node {0}');
-    expect(detect?.run).toContain("hasOwn(scripts, 'build')");
-    expect(ci.jobs.build?.if).toBe("needs.static.outputs.build == 'true'");
-  });
-});
-
-describe('github-ci — failure cases', () => {
-  it.each([
-    ['the build job', (ci: Workflow) => delete ci.jobs.build, 'the four jobs static, unit, build, gate'],
-    ['the gate job', (ci: Workflow) => delete ci.jobs.gate, 'the four jobs static, unit, build, gate'],
-    [
-      'the unit plan',
-      (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => !s.run?.includes('verify unit'))),
-      'unit runs the unit plan',
-    ],
-    [
-      'the static plan',
-      (ci: Workflow) => (ci.jobs.static.steps = ci.jobs.static.steps.filter((s) => !s.run?.includes('verify static'))),
-      'static runs the static plan',
-    ],
-    ['the build condition', (ci: Workflow) => delete ci.jobs.build.if, 'build runs only when a build script exists'],
-    [
-      'the node_modules cache',
-      (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => s.with?.path !== 'node_modules')),
-      'node_modules is cached',
-    ],
-    [
-      'the archgate cache',
-      (ci: Workflow) => (ci.jobs.static.steps = ci.jobs.static.steps.filter((s) => s.with?.path !== '~/.archgate/bin')),
-      'the archgate binary is cached',
-    ],
-    ['the gate always()', (ci: Workflow) => delete ci.jobs.gate.if, 'gate runs even after a failed job'],
-    [
-      'the cancel rule',
-      (ci: Workflow) => (ci.concurrency['cancel-in-progress'] = true),
-      'cancel-in-progress is decided per branch',
-    ],
-  ])('reports a ci.yml edit that drops %s', async (_what, edit, problem) => {
-    // ARRANGE
-    const { ci } = await generate(FULL);
-    // ACT
-    edit(ci);
-    // ASSERT
-    expect(ciProblems(ci)).toContain(problem);
-  });
-
-  it('reports a nightly.yml edit that drops the mutation gate flag', async () => {
-    // ARRANGE
-    const { nightly } = await generate(FULL);
-    // ACT
-    nightly.jobs.mutation.steps = nightly.jobs.mutation.steps.filter((s) => !s.run?.includes('--gate'));
-    // ASSERT
-    expect(mutationProblems(nightly)).toContain('the mutation gate runs over the whole codebase');
-  });
-
-  it('reports a nightly.yml edit that drops the issue filing', async () => {
-    // ARRANGE
-    const { nightly } = await generate(FULL);
-    // ACT
-    delete nightly.jobs.report;
-    // ASSERT
-    expect(nightlyProblems(nightly)).toContain('report files an issue');
-  });
-
-  it('reports a step written as POSIX shell', async () => {
-    // ARRANGE
-    const { ci } = await generate(FULL);
-    // ACT
-    ci.jobs.unit.steps.push({ name: 'sh', run: 'test -f a && echo "$HOME"' });
-    // ASSERT
-    expect(shellProblems(ci)).toHaveLength(1);
+    it('decides the build job from the build script at run time, with Node and no shell', async () => {
+      // ARRANGE
+      const { ci } = await generate(FULL);
+      // ACT
+      const detect = ci.jobs.static?.steps.find((step) => step.run?.includes('scripts'));
+      // ASSERT
+      expect(detect?.shell).toBe('node {0}');
+      expect(detect?.run).toContain("hasOwn(scripts, 'build')");
+      expect(ci.jobs.build?.if).toBe("needs.static.outputs.build == 'true'");
+    });
   });
 });
 
-describe('github-ci — edge cases', () => {
-  it('has no mutation job when mutation is not selected', async () => {
-    // ARRANGE
-    const integrations = FULL.filter((id) => id !== 'mutation');
-    // ACT
-    const { nightly } = await generate(integrations);
-    // ASSERT
-    expect(nightly.jobs.mutation).toBeUndefined();
-  });
+describe('failure cases', () => {
+  describe('github-ci', () => {
+    it.each([
+      ['the build job', (ci: Workflow) => delete ci.jobs.build, 'the four jobs static, unit, build, gate'],
+      ['the gate job', (ci: Workflow) => delete ci.jobs.gate, 'the four jobs static, unit, build, gate'],
+      [
+        'the unit plan',
+        (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => !s.run?.includes('verify unit'))),
+        'unit runs the unit plan',
+      ],
+      [
+        'the static plan',
+        (ci: Workflow) =>
+          (ci.jobs.static.steps = ci.jobs.static.steps.filter((s) => !s.run?.includes('verify static'))),
+        'static runs the static plan',
+      ],
+      ['the build condition', (ci: Workflow) => delete ci.jobs.build.if, 'build runs only when a build script exists'],
+      [
+        'the node_modules cache',
+        (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => s.with?.path !== 'node_modules')),
+        'node_modules is cached',
+      ],
+      [
+        'the archgate cache',
+        (ci: Workflow) =>
+          (ci.jobs.static.steps = ci.jobs.static.steps.filter((s) => s.with?.path !== '~/.archgate/bin')),
+        'the archgate binary is cached',
+      ],
+      ['the gate always()', (ci: Workflow) => delete ci.jobs.gate.if, 'gate runs even after a failed job'],
+      [
+        'the cancel rule',
+        (ci: Workflow) => (ci.concurrency['cancel-in-progress'] = true),
+        'cancel-in-progress is decided per branch',
+      ],
+    ])('reports a ci.yml edit that drops %s', async (_what, edit, problem) => {
+      // ARRANGE
+      const { ci } = await generate(FULL);
+      // ACT
+      edit(ci);
+      // ASSERT
+      expect(ciProblems(ci)).toContain(problem);
+    });
 
-  it('quotes a default branch name that holds a quote', () => {
-    // ARRANGE
-    const selected: IntegrationId[] = FULL;
-    // ACT
-    const ci = parse(ciWorkflow({ facts: facts("it's"), selected })) as Workflow;
-    // ASSERT
-    expect(ci.on.push?.branches).toEqual(["it's"]);
-    expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/it''s' }}");
-  });
+    it('reports a nightly.yml edit that drops the mutation gate flag', async () => {
+      // ARRANGE
+      const { nightly } = await generate(FULL);
+      // ACT
+      nightly.jobs.mutation.steps = nightly.jobs.mutation.steps.filter((s) => !s.run?.includes('--gate'));
+      // ASSERT
+      expect(mutationProblems(nightly)).toContain('the mutation gate runs over the whole codebase');
+    });
 
-  it('installs the harness package for the plans when verify is not selected', async () => {
-    // ARRANGE
-    const calls: string[][] = [];
-    const recording: Exec = async (_command, args) => {
-      calls.push(args);
-    };
-    // ACT
-    await run({ integrations: ['github-ci'] }, { cwd, exec: recording, yes: true, detect: detectBranch('main') });
-    // ASSERT
-    expect(calls.flat().some((arg) => arg.startsWith('@hancrafted/typescript-ai-harness@'))).toBe(true);
-  });
+    it('reports a nightly.yml edit that drops the issue filing', async () => {
+      // ARRANGE
+      const { nightly } = await generate(FULL);
+      // ACT
+      delete nightly.jobs.report;
+      // ASSERT
+      expect(nightlyProblems(nightly)).toContain('report files an issue');
+    });
 
-  it('skips the archgate cache when archgate is not selected', async () => {
-    // ARRANGE
-    const integrations: IntegrationId[] = ['github-ci'];
-    // ACT
-    const { ci } = await generate(integrations);
-    // ASSERT
-    expect(usesCache(ci.jobs.static, '~/.archgate/bin')).toBe(false);
-    expect(usesCache(ci.jobs.static, 'node_modules')).toBe(true);
+    it('reports a step written as POSIX shell', async () => {
+      // ARRANGE
+      const { ci } = await generate(FULL);
+      // ACT
+      ci.jobs.unit.steps.push({ name: 'sh', run: 'test -f a && echo "$HOME"' });
+      // ASSERT
+      expect(shellProblems(ci)).toHaveLength(1);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('github-ci', () => {
+    it('has no mutation job when mutation is not selected', async () => {
+      // ARRANGE
+      const integrations = FULL.filter((id) => id !== 'mutation');
+      // ACT
+      const { nightly } = await generate(integrations);
+      // ASSERT
+      expect(nightly.jobs.mutation).toBeUndefined();
+    });
+
+    it('quotes a default branch name that holds a quote', () => {
+      // ARRANGE
+      const selected: IntegrationId[] = FULL;
+      // ACT
+      const ci = parse(ciWorkflow({ facts: facts("it's"), selected })) as Workflow;
+      // ASSERT
+      expect(ci.on.push?.branches).toEqual(["it's"]);
+      expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/it''s' }}");
+    });
+
+    it('installs the harness package for the plans when verify is not selected', async () => {
+      // ARRANGE
+      const calls: string[][] = [];
+      const recording: Exec = async (_command, args) => {
+        calls.push(args);
+      };
+      // ACT
+      await run({ integrations: ['github-ci'] }, { cwd, exec: recording, yes: true, detect: detectBranch('main') });
+      // ASSERT
+      expect(calls.flat().some((arg) => arg.startsWith('@hancrafted/typescript-ai-harness@'))).toBe(true);
+    });
+
+    it('skips the archgate cache when archgate is not selected', async () => {
+      // ARRANGE
+      const integrations: IntegrationId[] = ['github-ci'];
+      // ACT
+      const { ci } = await generate(integrations);
+      // ASSERT
+      expect(usesCache(ci.jobs.static, '~/.archgate/bin')).toBe(false);
+      expect(usesCache(ci.jobs.static, 'node_modules')).toBe(true);
+    });
   });
 });

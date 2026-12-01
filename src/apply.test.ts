@@ -6,7 +6,6 @@ import {
   readFileSync,
   readlinkSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,13 +17,10 @@ import { apply } from './apply';
 import { summarize } from './summary';
 import type { Action, Exec } from './types';
 
-vi.mock('node:fs', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs')>();
-  return { ...actual, symlinkSync: vi.fn(actual.symlinkSync) };
-});
-
 let cwd: string;
+
 let asset: string;
+
 let exec: Exec;
 
 beforeEach(() => {
@@ -41,148 +37,220 @@ afterEach(() => {
 const run = async (actions: Action[], dryRun = false): Promise<void> => {
   await apply(actions, { cwd, exec, dryRun });
 };
+
 const abs = (relative: string): string => join(cwd, relative);
 
-describe('apply — copyAsset', () => {
-  it('recursively copies a file tree into the Target', async () => {
-    mkdirSync(join(asset, 'adrs'), { recursive: true });
-    writeFileSync(join(asset, 'adrs', 'GEN-001.md'), '# one');
-    writeFileSync(join(asset, 'top.txt'), 'top');
+describe('success cases', () => {
+  describe('apply — copyAsset', () => {
+    it('recursively copies a file tree into the Target', async () => {
+      // ARRANGE
+      mkdirSync(join(asset, 'adrs'), { recursive: true });
+      writeFileSync(join(asset, 'adrs', 'GEN-001.md'), '# one');
+      writeFileSync(join(asset, 'top.txt'), 'top');
 
-    await run([{ kind: 'copyAsset', from: asset, to: '.archgate' }]);
+      // ACT
+      await run([{ kind: 'copyAsset', from: asset, to: '.archgate' }]);
 
-    expect(readFileSync(abs('.archgate/adrs/GEN-001.md'), 'utf8')).toBe('# one');
-    expect(readFileSync(abs('.archgate/top.txt'), 'utf8')).toBe('top');
-  });
-
-  it('overwrites an existing file on re-run (Tool-owned bundle, ADR-0010 §4)', async () => {
-    writeFileSync(join(asset, 'f.txt'), 'fresh');
-    mkdirSync(abs('bundle'), { recursive: true });
-    writeFileSync(abs('bundle/f.txt'), 'stale');
-
-    await run([{ kind: 'copyAsset', from: asset, to: 'bundle' }]);
-
-    expect(readFileSync(abs('bundle/f.txt'), 'utf8')).toBe('fresh');
-  });
-
-  it('runs the real overwrite on a self-apply-shaped action (from asset → to .archgate, #48)', async () => {
-    mkdirSync(join(asset, 'core-bundle', 'adrs'), { recursive: true });
-    writeFileSync(join(asset, 'core-bundle', 'adrs', 'GEN-001.md'), '# from asset');
-    mkdirSync(abs('.archgate/adrs'), { recursive: true });
-    writeFileSync(abs('.archgate/adrs/GEN-001.md'), '# stale canonical');
-
-    await run([
-      { kind: 'copyAsset', from: join(asset, 'core-bundle', 'adrs', 'GEN-001.md'), to: '.archgate/adrs/GEN-001.md' },
-    ]);
-
-    expect(readFileSync(abs('.archgate/adrs/GEN-001.md'), 'utf8')).toBe('# from asset');
-  });
-});
-
-describe('apply — symlink', () => {
-  const linkAction: Action = {
-    kind: 'symlink',
-    path: '.claude/rules/GEN-001.md',
-    target: '../../.archgate/adrs/GEN-001.md',
-  };
-
-  const seedCanonical = (): void => {
-    mkdirSync(abs('.archgate/adrs'), { recursive: true });
-    writeFileSync(abs('.archgate/adrs/GEN-001.md'), '# canonical');
-  };
-
-  it('creates a REAL relative symlink, not a copied file', async () => {
-    seedCanonical();
-
-    await run([linkAction]);
-
-    const link = abs('.claude/rules/GEN-001.md');
-    expect(lstatSync(link).isSymbolicLink()).toBe(true);
-    expect(readlinkSync(link)).toBe('../../.archgate/adrs/GEN-001.md');
-    expect(readFileSync(link, 'utf8')).toBe('# canonical');
-  });
-
-  it('is idempotent — a re-run replaces the link without EEXIST', async () => {
-    seedCanonical();
-
-    await run([linkAction]);
-    await expect(run([linkAction])).resolves.toBeUndefined();
-
-    expect(lstatSync(abs('.claude/rules/GEN-001.md')).isSymbolicLink()).toBe(true);
-  });
-
-  it('replaces a stale regular file at the link path with a symlink', async () => {
-    seedCanonical();
-    mkdirSync(abs('.claude/rules'), { recursive: true });
-    writeFileSync(abs('.claude/rules/GEN-001.md'), 'stale copied body');
-
-    await run([linkAction]);
-
-    expect(lstatSync(abs('.claude/rules/GEN-001.md')).isSymbolicLink()).toBe(true);
-  });
-
-  it('fails loudly when symlinkSync itself errors (e.g. Windows w/o Developer Mode), never copying instead', async () => {
-    seedCanonical();
-    const eperm = Object.assign(new Error('operation not permitted, symlink'), { code: 'EPERM' });
-    vi.mocked(symlinkSync).mockImplementationOnce(() => {
-      throw eperm;
+      // ASSERT
+      expect(readFileSync(abs('.archgate/adrs/GEN-001.md'), 'utf8')).toBe('# one');
+      expect(readFileSync(abs('.archgate/top.txt'), 'utf8')).toBe('top');
     });
 
-    await expect(run([linkAction])).rejects.toThrow(/symlink .* failed/i);
+    it('runs the real overwrite on a self-apply-shaped action (from asset → to .archgate, #48)', async () => {
+      // ARRANGE
+      mkdirSync(join(asset, 'core-bundle', 'adrs'), { recursive: true });
+      writeFileSync(join(asset, 'core-bundle', 'adrs', 'GEN-001.md'), '# from asset');
+      mkdirSync(abs('.archgate/adrs'), { recursive: true });
+      writeFileSync(abs('.archgate/adrs/GEN-001.md'), '# stale canonical');
 
-    expect(existsSync(abs('.claude/rules/GEN-001.md'))).toBe(false);
+      // ACT
+      await run([
+        { kind: 'copyAsset', from: join(asset, 'core-bundle', 'adrs', 'GEN-001.md'), to: '.archgate/adrs/GEN-001.md' },
+      ]);
+
+      // ASSERT
+      expect(readFileSync(abs('.archgate/adrs/GEN-001.md'), 'utf8')).toBe('# from asset');
+    });
   });
 
-  it('aborts loudly when the link directory cannot be created, leaving no fallback file', async () => {
-    writeFileSync(abs('blocker'), 'i am a file');
+  describe('apply — symlink', () => {
+    const linkAction: Action = {
+      kind: 'symlink',
+      path: '.claude/rules/GEN-001.md',
+      target: '../../.archgate/adrs/GEN-001.md',
+    };
 
-    await expect(run([{ kind: 'symlink', path: 'blocker/GEN-001.md', target: '../x.md' }])).rejects.toThrow(
-      /symlink .* failed/i,
-    );
+    const seedCanonical = (): void => {
+      mkdirSync(abs('.archgate/adrs'), { recursive: true });
+      writeFileSync(abs('.archgate/adrs/GEN-001.md'), '# canonical');
+    };
 
-    expect(existsSync(abs('blocker/GEN-001.md'))).toBe(false);
-    expect(readFileSync(abs('blocker'), 'utf8')).toBe('i am a file');
+    it('creates a REAL relative symlink, not a copied file', async () => {
+      // ARRANGE
+      seedCanonical();
+
+      await run([linkAction]);
+
+      // ACT
+      const link = abs('.claude/rules/GEN-001.md');
+      // ASSERT
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      expect(readlinkSync(link)).toBe('../../.archgate/adrs/GEN-001.md');
+      expect(readFileSync(link, 'utf8')).toBe('# canonical');
+    });
+
+    it('replaces a stale regular file at the link path with a symlink', async () => {
+      // ARRANGE
+      seedCanonical();
+      mkdirSync(abs('.claude/rules'), { recursive: true });
+      writeFileSync(abs('.claude/rules/GEN-001.md'), 'stale copied body');
+
+      // ACT
+      await run([linkAction]);
+
+      // ASSERT
+      expect(lstatSync(abs('.claude/rules/GEN-001.md')).isSymbolicLink()).toBe(true);
+    });
+  });
+
+  describe('apply — ensureGitRepo', () => {
+    it('inits a git repo when the Target is not inside one (archgate needs a work tree)', async () => {
+      // ARRANGE
+      await run([]);
+
+      // ACT
+      const actual = exec;
+      // ASSERT
+      expect(actual).toHaveBeenCalledWith('git', ['init', '--quiet'], { cwd });
+    });
+
+    it('does not init under --dry-run — it only previews the intent', async () => {
+      // ARRANGE
+      await run([], true);
+
+      // ACT
+      const actual = exec;
+      // ASSERT
+      expect(actual).not.toHaveBeenCalled();
+      expect(existsSync(abs('.git'))).toBe(false);
+    });
+  });
+
+  describe('apply — dry-run touches nothing', () => {
+    it('previews copyAsset and symlink but writes neither', async () => {
+      // ARRANGE
+      writeFileSync(join(asset, 'f.txt'), 'x');
+      const actions: Action[] = [
+        { kind: 'copyAsset', from: asset, to: 'bundle' },
+        { kind: 'symlink', path: '.claude/rules/GEN-001.md', target: '../../.archgate/adrs/GEN-001.md' },
+      ];
+
+      // ACT
+      await run(actions, true);
+
+      // ASSERT
+      expect(existsSync(abs('bundle'))).toBe(false);
+      expect(existsSync(abs('.claude/rules/GEN-001.md'))).toBe(false);
+
+      const lines = summarize(actions);
+      expect(lines.some((line) => line.includes('bundle'))).toBe(true);
+      expect(lines.some((line) => line.includes('.claude/rules/GEN-001.md'))).toBe(true);
+    });
   });
 });
 
-describe('apply — ensureGitRepo', () => {
-  it('inits a git repo when the Target is not inside one (archgate needs a work tree)', async () => {
-    await run([]);
+describe('failure cases', () => {
+  describe('apply — symlink', () => {
+    const linkAction: Action = {
+      kind: 'symlink',
+      path: '.claude/rules/GEN-001.md',
+      target: '../../.archgate/adrs/GEN-001.md',
+    };
 
-    expect(exec).toHaveBeenCalledWith('git', ['init', '--quiet'], { cwd });
-  });
+    const seedCanonical = (): void => {
+      mkdirSync(abs('.archgate/adrs'), { recursive: true });
+      writeFileSync(abs('.archgate/adrs/GEN-001.md'), '# canonical');
+    };
 
-  it('skips git init when the Target is already inside a work tree', async () => {
-    mkdirSync(abs('.git'));
+    it('fails loudly when the link path cannot be replaced, never copying instead', async () => {
+      // ARRANGE
+      seedCanonical();
+      mkdirSync(abs('.claude/rules/GEN-001.md'), { recursive: true });
+      writeFileSync(abs('.claude/rules/GEN-001.md/inner.txt'), 'blocks the removal');
+      // ACT
+      const attempt = run([linkAction]);
+      // ASSERT
+      await expect(attempt).rejects.toThrow(/symlink .* failed/i);
+      expect(lstatSync(abs('.claude/rules/GEN-001.md')).isDirectory()).toBe(true);
+    });
 
-    await run([]);
+    it('aborts loudly when the link directory cannot be created, leaving no fallback file', async () => {
+      // ARRANGE
+      writeFileSync(abs('blocker'), 'i am a file');
 
-    expect(exec).not.toHaveBeenCalledWith('git', ['init', '--quiet'], { cwd });
-  });
+      // ACT
+      // ASSERT
+      await expect(run([{ kind: 'symlink', path: 'blocker/GEN-001.md', target: '../x.md' }])).rejects.toThrow(
+        /symlink .* failed/i,
+      );
 
-  it('does not init under --dry-run — it only previews the intent', async () => {
-    await run([], true);
-
-    expect(exec).not.toHaveBeenCalled();
-    expect(existsSync(abs('.git'))).toBe(false);
+      expect(existsSync(abs('blocker/GEN-001.md'))).toBe(false);
+      expect(readFileSync(abs('blocker'), 'utf8')).toBe('i am a file');
+    });
   });
 });
 
-describe('apply — dry-run touches nothing', () => {
-  it('previews copyAsset and symlink but writes neither', async () => {
-    writeFileSync(join(asset, 'f.txt'), 'x');
-    const actions: Action[] = [
-      { kind: 'copyAsset', from: asset, to: 'bundle' },
-      { kind: 'symlink', path: '.claude/rules/GEN-001.md', target: '../../.archgate/adrs/GEN-001.md' },
-    ];
+describe('edge cases', () => {
+  describe('apply — copyAsset', () => {
+    it('overwrites an existing file on re-run (Tool-owned bundle, ADR-0010 §4)', async () => {
+      // ARRANGE
+      writeFileSync(join(asset, 'f.txt'), 'fresh');
+      mkdirSync(abs('bundle'), { recursive: true });
+      writeFileSync(abs('bundle/f.txt'), 'stale');
 
-    await run(actions, true);
+      // ACT
+      await run([{ kind: 'copyAsset', from: asset, to: 'bundle' }]);
 
-    expect(existsSync(abs('bundle'))).toBe(false);
-    expect(existsSync(abs('.claude/rules/GEN-001.md'))).toBe(false);
+      // ASSERT
+      expect(readFileSync(abs('bundle/f.txt'), 'utf8')).toBe('fresh');
+    });
+  });
 
-    const lines = summarize(actions);
-    expect(lines.some((line) => line.includes('bundle'))).toBe(true);
-    expect(lines.some((line) => line.includes('.claude/rules/GEN-001.md'))).toBe(true);
+  describe('apply — symlink', () => {
+    const linkAction: Action = {
+      kind: 'symlink',
+      path: '.claude/rules/GEN-001.md',
+      target: '../../.archgate/adrs/GEN-001.md',
+    };
+
+    const seedCanonical = (): void => {
+      mkdirSync(abs('.archgate/adrs'), { recursive: true });
+      writeFileSync(abs('.archgate/adrs/GEN-001.md'), '# canonical');
+    };
+
+    it('is idempotent — a re-run replaces the link without EEXIST', async () => {
+      // ARRANGE
+      seedCanonical();
+
+      // ACT
+      await run([linkAction]);
+      // ASSERT
+      await expect(run([linkAction])).resolves.toBeUndefined();
+
+      expect(lstatSync(abs('.claude/rules/GEN-001.md')).isSymbolicLink()).toBe(true);
+    });
+  });
+
+  describe('apply — ensureGitRepo', () => {
+    it('skips git init when the Target is already inside a work tree', async () => {
+      // ARRANGE
+      mkdirSync(abs('.git'));
+
+      // ACT
+      await run([]);
+
+      // ASSERT
+      expect(exec).not.toHaveBeenCalledWith('git', ['init', '--quiet'], { cwd });
+    });
   });
 });

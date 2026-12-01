@@ -16,25 +16,50 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe('isInsideGitWorkTree', () => {
-  it('is false for a directory with no enclosing repo', () => {
-    expect(isInsideGitWorkTree(root)).toBe(false);
-  });
+describe('success cases', () => {
+  describe('isInsideGitWorkTree', () => {
+    it('is true when the directory itself holds a .git directory', () => {
+      // ARRANGE
+      mkdirSync(join(root, '.git'));
+      // ACT
+      const actual = isInsideGitWorkTree(root);
+      // ASSERT
+      expect(actual).toBe(true);
+    });
 
-  it('is true when the directory itself holds a .git directory', () => {
-    mkdirSync(join(root, '.git'));
-    expect(isInsideGitWorkTree(root)).toBe(true);
+    it('is true when .git is a file (worktree / submodule)', () => {
+      // ARRANGE
+      writeFileSync(join(root, '.git'), 'gitdir: /elsewhere/.git/worktrees/x\n');
+      // ACT
+      const actual = isInsideGitWorkTree(root);
+      // ASSERT
+      expect(actual).toBe(true);
+    });
   });
+});
 
-  it('is true when .git is a file (worktree / submodule)', () => {
-    writeFileSync(join(root, '.git'), 'gitdir: /elsewhere/.git/worktrees/x\n');
-    expect(isInsideGitWorkTree(root)).toBe(true);
+describe('failure cases', () => {
+  describe('isInsideGitWorkTree', () => {
+    it('is false for a directory with no enclosing repo', () => {
+      // ARRANGE
+      // ACT
+      const actual = isInsideGitWorkTree(root);
+      // ASSERT
+      expect(actual).toBe(false);
+    });
   });
+});
 
-  it('is true for a subdirectory of a repo — so apply never nests a new repo', () => {
-    mkdirSync(join(root, '.git'));
-    const sub = join(root, 'packages', 'app');
-    mkdirSync(sub, { recursive: true });
-    expect(isInsideGitWorkTree(sub)).toBe(true);
+describe('edge cases', () => {
+  describe('isInsideGitWorkTree', () => {
+    it('is true for a subdirectory of a repo — so apply never nests a new repo', () => {
+      // ARRANGE
+      mkdirSync(join(root, '.git'));
+      const sub = join(root, 'packages', 'app');
+      // ACT
+      mkdirSync(sub, { recursive: true });
+      // ASSERT
+      expect(isInsideGitWorkTree(sub)).toBe(true);
+    });
   });
 });
