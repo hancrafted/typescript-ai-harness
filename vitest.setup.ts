@@ -16,4 +16,6 @@ const REPOSITORY_VARIABLES = [
   'GIT_COMMON_DIR',
 ];
 
-for (const name of REPOSITORY_VARIABLES) delete process.env[name];
+const { env } = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process;
+
+for (const name of REPOSITORY_VARIABLES) delete env[name];

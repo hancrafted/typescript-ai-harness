@@ -32,7 +32,7 @@ const BASE_RULES = [
   'boundary-violation',
 ];
 
-const UNZONED_ROOT_FILES = ['*.config.{ts,mts,cts,js,mjs,cjs}'];
+const UNZONED_ROOT_FILES = ['*.config.{ts,mts,cts,js,mjs,cjs}', 'vitest.setup.ts'];
 
 const PACKAGE_ENTRIES = 'src/packages/*/*.{ts,tsx,mts,cts}';
 

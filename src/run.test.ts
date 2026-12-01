@@ -161,7 +161,7 @@ describe('success cases', () => {
       await run(FULL, { cwd, exec });
       // ASSERT
       expect(read('vitest.setup.ts')).toContain("'GIT_DIR'");
-      expect(read('vitest.setup.ts')).toContain('delete process.env[name]');
+      expect(read('vitest.setup.ts')).toContain('delete env[name]');
       for (const config of configs) expect(read(config)).toContain("setupFiles: ['./vitest.setup.ts']");
     });
   });

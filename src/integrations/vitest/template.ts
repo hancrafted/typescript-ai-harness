@@ -13,7 +13,8 @@ function excludeList(globs: string[]): string {
 
 export function vitestSetup(): string {
   const names = REPOSITORY_VARIABLES.map((name) => `  '${name}',`).join('\n');
-  return `const REPOSITORY_VARIABLES = [\n${names}\n];\n\nfor (const name of REPOSITORY_VARIABLES) delete process.env[name];\n`;
+  const runtime = 'globalThis as unknown as { process: { env: Record<string, string | undefined> } }';
+  return `const REPOSITORY_VARIABLES = [\n${names}\n];\n\nconst { env } = (${runtime}).process;\n\nfor (const name of REPOSITORY_VARIABLES) delete env[name];\n`;
 }
 
 export function vitestSlowConfig(): string {

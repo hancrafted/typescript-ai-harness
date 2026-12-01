@@ -104,6 +104,16 @@ function assertVerifyScripts(cwd: string): void {
   if (!existsSync(join(cwd, 'vitest.slow.config.ts'))) throw new Error('vitest.slow.config.ts is missing');
 }
 
+function assertVitestSetup(cwd: string): void {
+  const setup = readFileSync(join(cwd, 'vitest.setup.ts'), 'utf8');
+  if (!setup.includes("'GIT_DIR'") || !setup.includes('delete env[name]'))
+    throw new Error('vitest.setup.ts does not clear the repository variables');
+  for (const config of ['vitest.config.ts', 'vitest.slow.config.ts', 'vitest.build.config.ts']) {
+    if (!readFileSync(join(cwd, config), 'utf8').includes("setupFiles: ['./vitest.setup.ts']"))
+      throw new Error(`${config} does not use vitest.setup.ts`);
+  }
+}
+
 function assertHooks(cwd: string): void {
   const preCommit = readFileSync(join(cwd, '.husky/pre-commit'), 'utf8');
   const prePush = readFileSync(join(cwd, '.husky/pre-push'), 'utf8');
@@ -187,6 +197,7 @@ async function main(): Promise<void> {
     restoreHarnessRange(cwd);
     assertVerifyScripts(cwd);
     assertHooks(cwd);
+    assertVitestSetup(cwd);
     assertClaudeSettings(cwd);
     assertWorkflows(cwd);
     await commitFixture(cwd);
