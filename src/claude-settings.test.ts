@@ -67,12 +67,25 @@ describe('claude-settings — success cases', () => {
       expect.arrayContaining([
         'Bash(npm run verify*)',
         'Bash(git worktree *)',
-        'Bash(gh *)',
+        'Bash(gh issue view*)',
+        'Bash(gh pr create*)',
         'Bash(node .agents/skills/drive/scripts/*)',
         'Bash(npx typescript-ai-harness verify*)',
       ]),
     );
     expect(deny).toEqual(expect.arrayContaining(['Read(./.env)', 'Read(./.env.*)', 'Read(**/.env.*)']));
+  });
+
+  it('allows no destructive gh command through a blanket gh rule', async () => {
+    // ARRANGE
+    // ACT
+    await run(ANSWERS, { cwd, exec, detect: greenfield });
+
+    // ASSERT
+    const { allow } = settings().permissions;
+    expect(allow).not.toContain('Bash(gh *)');
+    expect(allow).not.toContain('Bash(gh api*)');
+    expect(allow.filter((a) => /gh (repo|pr merge|api)/.test(a))).toEqual([]);
   });
 
   it('writes no settings.local.json and enables no Matt Pocock plugin', async () => {
@@ -104,6 +117,6 @@ describe('claude-settings — edge cases', () => {
     expect(result.hooks).toEqual(DRIVE_HOOKS);
     expect(result.env).toEqual({ A: '1' });
     expect(result.permissions.allow[0]).toBe('Bash(ls)');
-    expect(result.permissions.allow.filter((a) => a === 'Bash(gh *)')).toHaveLength(1);
+    expect(result.permissions.allow.filter((a) => a === 'Bash(gh issue view*)')).toHaveLength(1);
   });
 });

@@ -3,11 +3,23 @@ import type { JsonObject } from '../../types';
 /** The team-shared file. Personal overrides belong in `settings.local.json`, which the harness never writes. */
 export const SETTINGS_FILE = '.claude/settings.json';
 
-/** Commands an unattended agent runs on its own: verify, worktrees, GitHub, drive and the harness CLI. */
+/** Commands an unattended agent runs on its own: verify, worktrees, read and issue-workflow `gh` commands (never merge, delete or raw `gh api`), drive and the harness CLI. */
 export const ALLOW: string[] = [
   'Bash(npm run verify*)',
   'Bash(git worktree *)',
-  'Bash(gh *)',
+  'Bash(gh issue view*)',
+  'Bash(gh issue list*)',
+  'Bash(gh issue create*)',
+  'Bash(gh issue edit*)',
+  'Bash(gh issue comment*)',
+  'Bash(gh pr view*)',
+  'Bash(gh pr list*)',
+  'Bash(gh pr create*)',
+  'Bash(gh pr checks*)',
+  'Bash(gh pr diff*)',
+  'Bash(gh label list*)',
+  'Bash(gh run view*)',
+  'Bash(gh run list*)',
   'Bash(node .agents/skills/drive/scripts/*)',
   'Bash(npx typescript-ai-harness verify*)',
   'Bash(typescript-ai-harness verify*)',
