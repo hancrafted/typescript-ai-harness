@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { apply } from '../apply';
 import { detect } from '../detect';
 import type { Detector } from '../facts';
@@ -29,7 +30,7 @@ function parse(args: string[]): RenderArgs | undefined {
   const packs = packsAt === -1 ? [] : (args[packsAt + 1] ?? '').split(',').filter(Boolean);
   const positional = args.filter((arg, index) => !arg.startsWith('--') && (packsAt === -1 || index !== packsAt + 1));
   if (positional.length !== 1 || (packsAt !== -1 && !packs.length)) return undefined;
-  return { out: positional[0] as string, packs };
+  return { out: positional[0], packs };
 }
 
 /** The render installs and runs nothing: the report lists the installs and commands for the agent instead. */

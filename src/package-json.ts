@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+
 import type { PackageJsonPatch } from './types';
 
 const pkgPath = (cwd: string): string => join(cwd, 'package.json');

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   ciLoad,
   IDLE_TIMEOUT_MILLISECONDS,

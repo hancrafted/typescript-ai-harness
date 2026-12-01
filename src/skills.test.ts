@@ -1,7 +1,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import type { Detector } from './facts';
 import { CURATED } from './integrations/skills/template';
 import { run } from './run';
@@ -64,7 +66,7 @@ describe('shipped skills lock', () => {
 
   it('reports an unpinned, in-progress or uncurated entry', () => {
     // ARRANGE
-    const entry = readSkillsLock(resolveSkillsLockPath()).skills.commit as LockEntry;
+    const entry = readSkillsLock(resolveSkillsLockPath()).skills.commit;
     const lock: SkillsLock = {
       version: 2,
       skills: {
@@ -93,7 +95,7 @@ describe('refreshLock', () => {
     computedHash: `hash-${name}`,
   });
   const registry = (commits: Record<string, string>, missing: string[] = []): SkillsRegistry => ({
-    latestCommit: async (source) => commits[source] as string,
+    latestCommit: async (source) => commits[source],
     resolve: async (source, commit, names) =>
       Object.fromEntries(names.filter((n) => !missing.includes(n)).map((n) => [n, entry(source, commit, n)])),
   });

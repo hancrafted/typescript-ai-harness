@@ -5,6 +5,7 @@
 // and CI-gated (ci.yml) so the committed copy cannot lag its source.
 // Repo-local release tooling — never shipped into Target projects (ADR-0003).
 import { join } from 'node:path';
+
 import { captureBundle, projectRootOf } from '../src/bundle';
 
 const repoRoot = projectRootOf(import.meta.url); // scripts/ -> repo root

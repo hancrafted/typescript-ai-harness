@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { resolveBundleRoot } from './bundle';
 import { domainsOf, parseManifest, readManifest, retiredAdrFiles, selectPacks } from './manifest';
 

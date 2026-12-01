@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { parseVerifyConfig } from './config';
 import { detectBaseBranch } from './git-facts';
 import type { VerifyConfig } from './types';

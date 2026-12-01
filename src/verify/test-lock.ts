@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+
 import { processIsAlive, withLock, type Holder, type LockTiming } from './lock';
 
 export const TEST_LOCK_TIMING: LockTiming = {

@@ -1,4 +1,5 @@
 import { multiselect } from '@clack/prompts';
+
 import { orExit } from '../../prompt-util';
 import type { CleanCodeRuleId, Integration, OxlintChoice } from '../../types';
 import { ALL_CLEAN_CODE_RULES, oxlintConfig } from './template';

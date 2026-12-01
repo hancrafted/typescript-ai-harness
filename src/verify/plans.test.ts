@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { planFor } from './plans';
 import type { Plan, VerifyConfig } from './types';
 
@@ -173,7 +174,7 @@ describe('extra steps', () => {
   });
 
   it('is dropped with its lane on a docs-only change', () => {
-    const docsExtra = { ...extra, extraSteps: [{ ...extra.extraSteps[0]!, plans: ['commit' as const] }] };
+    const docsExtra = { ...extra, extraSteps: [{ ...extra.extraSteps[0], plans: ['commit' as const] }] };
     expect(names(planFor('commit', docsExtra, { paths: ['a.md'] }).plan).flat()).not.toContain('spell');
   });
 });

@@ -1,4 +1,5 @@
 import { builtinModules } from 'node:module';
+
 import type { ZoneGlobs } from '../../facts';
 import { formatJson } from '../../json-format';
 import type { IntegrationId, JsonObject } from '../../types';

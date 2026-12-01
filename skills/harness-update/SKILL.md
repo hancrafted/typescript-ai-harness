@@ -41,13 +41,13 @@ When the project has ESLint, Prettier, a 0.1.x harness or no `.archgate/harness-
 
 Handle every `files` entry by its owner. Compare the project file with `<render>/target/<path>` before you write.
 
-| Owner     | What to do in the project                                                                                                                                                                                                     |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner     | What to do in the project                                                                                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `tool`    | Replace the file with the rendered one. When the project changed it on purpose (an extra ignore, an oxlint override with its reason, an extra CI step), put that change back on top and note it as a **delta** for the commit. |
-| `seeded`  | Keep the project's file. Create it from the render only when it is absent. For `harness.config.json`, add the keys the render has and the project lacks, with the rendered defaults; change no existing value.                |
-| `block`   | Copy the text between the markers (`marker` `html` is `<!-- harness:begin -->`, `hash` is `# harness:begin`; `block` names it). Replace the project's block, or add the block when it has none. Leave all other text as is.   |
+| `seeded`  | Keep the project's file. Create it from the render only when it is absent. For `harness.config.json`, add the keys the render has and the project lacks, with the rendered defaults; change no existing value.                 |
+| `block`   | Copy the text between the markers (`marker` `html` is `<!-- harness:begin -->`, `hash` is `# harness:begin`; `block` names it). Replace the project's block, or add the block when it has none. Leave all other text as is.    |
 | `merged`  | Deep-merge the entry's `patch` (not the rendered file) into the project's JSON: objects key by key, arrays as a union (project entries first), scalars from the patch. Keys the patch does not name stay.                      |
-| `lines`   | Append each rendered line the project file lacks.                                                                                                                                                                             |
+| `lines`   | Append each rendered line the project file lacks.                                                                                                                                                                              |
 | `symlink` | Create a real relative symlink to `target` (`ln -s <target> <path>`; Windows needs Developer Mode). A copied file breaks archgate's symlink rule.                                                                              |
 
 Then:

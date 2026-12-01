@@ -1,4 +1,5 @@
 import path from 'node:path';
+
 import type { VitestJsonReport } from './types';
 
 export interface OverBudget {

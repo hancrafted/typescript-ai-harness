@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { HARNESS_VERSION } from '../harness-config';
 import { gitEnv } from '../verify/git-env';
 import { renderCommand, type RenderIo } from './command';
@@ -168,11 +170,13 @@ describe('edge cases', () => {
   it('never changes the project it reads', async () => {
     // ARRANGE
     brownfield();
-    const before = readdirSync(project, { recursive: true }).sort();
+    const before = readdirSync(project, { recursive: true, encoding: 'utf8' }).sort((a, b) => a.localeCompare(b));
     // ACT
     await renderCommand([out], io());
     // ASSERT
-    expect(readdirSync(project, { recursive: true }).sort()).toEqual(before);
+    expect(readdirSync(project, { recursive: true, encoding: 'utf8' }).sort((a, b) => a.localeCompare(b))).toEqual(
+      before,
+    );
     expect(readFileSync(path.join(project, '.husky/pre-commit'), 'utf8')).toBe('npm run verify:commit\n');
   });
 

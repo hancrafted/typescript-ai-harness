@@ -1,5 +1,7 @@
 import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import { budgetReport, overBudget } from './budget';
 
 const root = path.resolve('project');

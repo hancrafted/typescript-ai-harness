@@ -1,8 +1,10 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+
 import type { Detector, Facts } from './facts';
 import { ciWorkflow } from './integrations/github-ci/ci';
 import { run } from './run';
@@ -205,28 +207,26 @@ describe('github-ci — failure cases', () => {
     ['the gate job', (ci: Workflow) => delete ci.jobs.gate, 'the four jobs static, unit, build, gate'],
     [
       'the unit plan',
-      (ci: Workflow) => (ci.jobs.unit!.steps = ci.jobs.unit!.steps.filter((s) => !s.run?.includes('verify unit'))),
+      (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => !s.run?.includes('verify unit'))),
       'unit runs the unit plan',
     ],
     [
       'the static plan',
-      (ci: Workflow) =>
-        (ci.jobs.static!.steps = ci.jobs.static!.steps.filter((s) => !s.run?.includes('verify static'))),
+      (ci: Workflow) => (ci.jobs.static.steps = ci.jobs.static.steps.filter((s) => !s.run?.includes('verify static'))),
       'static runs the static plan',
     ],
-    ['the build condition', (ci: Workflow) => delete ci.jobs.build!.if, 'build runs only when a build script exists'],
+    ['the build condition', (ci: Workflow) => delete ci.jobs.build.if, 'build runs only when a build script exists'],
     [
       'the node_modules cache',
-      (ci: Workflow) => (ci.jobs.unit!.steps = ci.jobs.unit!.steps.filter((s) => s.with?.path !== 'node_modules')),
+      (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => s.with?.path !== 'node_modules')),
       'node_modules is cached',
     ],
     [
       'the archgate cache',
-      (ci: Workflow) =>
-        (ci.jobs.static!.steps = ci.jobs.static!.steps.filter((s) => s.with?.path !== '~/.archgate/bin')),
+      (ci: Workflow) => (ci.jobs.static.steps = ci.jobs.static.steps.filter((s) => s.with?.path !== '~/.archgate/bin')),
       'the archgate binary is cached',
     ],
-    ['the gate always()', (ci: Workflow) => delete ci.jobs.gate!.if, 'gate runs even after a failed job'],
+    ['the gate always()', (ci: Workflow) => delete ci.jobs.gate.if, 'gate runs even after a failed job'],
     [
       'the cancel rule',
       (ci: Workflow) => (ci.concurrency['cancel-in-progress'] = true),
@@ -245,7 +245,7 @@ describe('github-ci — failure cases', () => {
     // ARRANGE
     const { nightly } = await generate(FULL);
     // ACT
-    nightly.jobs.mutation!.steps = nightly.jobs.mutation!.steps.filter((s) => !s.run?.includes('--gate'));
+    nightly.jobs.mutation.steps = nightly.jobs.mutation.steps.filter((s) => !s.run?.includes('--gate'));
     // ASSERT
     expect(mutationProblems(nightly)).toContain('the mutation gate runs over the whole codebase');
   });
@@ -263,7 +263,7 @@ describe('github-ci — failure cases', () => {
     // ARRANGE
     const { ci } = await generate(FULL);
     // ACT
-    ci.jobs.unit!.steps.push({ name: 'sh', run: 'test -f a && echo "$HOME"' });
+    ci.jobs.unit.steps.push({ name: 'sh', run: 'test -f a && echo "$HOME"' });
     // ASSERT
     expect(shellProblems(ci)).toHaveLength(1);
   });
@@ -307,7 +307,7 @@ describe('github-ci — edge cases', () => {
     // ACT
     const { ci } = await generate(integrations);
     // ASSERT
-    expect(usesCache(ci.jobs.static!, '~/.archgate/bin')).toBe(false);
-    expect(usesCache(ci.jobs.static!, 'node_modules')).toBe(true);
+    expect(usesCache(ci.jobs.static, '~/.archgate/bin')).toBe(false);
+    expect(usesCache(ci.jobs.static, 'node_modules')).toBe(true);
   });
 });

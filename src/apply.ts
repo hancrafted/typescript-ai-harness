@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+
 import { appendMissingLines } from './append-lines';
 import { isInsideGitWorkTree } from './git';
 import { mergeJsonText } from './json-merge';

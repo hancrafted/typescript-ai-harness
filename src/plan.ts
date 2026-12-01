@@ -1,6 +1,6 @@
 import type { Facts } from './facts';
 import { registry } from './integrations/registry';
-import type { Action, Answers, Ctx, SubChoice } from './types';
+import type { Action, Answers, Ctx } from './types';
 import { decideTypescript } from './typescript-policy';
 
 export const NODE_RANGE = '>=24 <25 || >=26';
@@ -80,7 +80,7 @@ export function buildPlan(answers: Answers, target: Pick<Ctx, 'cwd' | 'facts' | 
   ];
   for (const integration of registry) {
     if (!selected.includes(integration.id)) continue;
-    actions.push(...integration.plan(ctx, answers[integration.id] as SubChoice));
+    actions.push(...integration.plan(ctx, answers[integration.id]));
   }
   return actions;
 }

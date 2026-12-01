@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { changeKind, globMatcher, touches } from './change-kind';
 
 describe('changeKind', () => {

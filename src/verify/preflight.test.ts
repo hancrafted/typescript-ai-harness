@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { findViolations, HEALTHY_CHECKOUT, violationLines } from './preflight';
 
 describe('findViolations', () => {

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import type { Detector, Facts, Finding, Host, PackageManager, ZoneGlobs } from './facts';
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [

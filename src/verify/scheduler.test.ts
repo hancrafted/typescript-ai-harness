@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { ciLoad } from './load';
 import { runPlan, type Capabilities, type Exec, type SchedulerPorts } from './scheduler';
 import type { Plan, Step, StepRun } from './types';

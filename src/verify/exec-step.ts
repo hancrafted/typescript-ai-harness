@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+
 import { ciLoad, idleFraction, loadFromIdle, testArgs, type CpuTimes, type Load } from './load';
 import type { Capabilities, Exec } from './scheduler';
 import type { Requirement, Step, StepRun, VitestJsonReport } from './types';

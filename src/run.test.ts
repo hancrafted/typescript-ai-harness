@@ -12,7 +12,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { detect as realDetect } from './detect';
 import type { Detector, Facts } from './facts';
 import { run as realRun, type RunOpts } from './run';

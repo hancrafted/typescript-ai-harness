@@ -1,4 +1,5 @@
 import { multiselect } from '@clack/prompts';
+
 import { orExit } from '../../prompt-util';
 import type { Action, HuskyChoice, HuskyHook, Integration } from '../../types';
 import { hookBody, lintStagedConfig } from './template';

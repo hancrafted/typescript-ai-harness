@@ -1,5 +1,7 @@
-import { multiselect } from '@clack/prompts';
 import { join, posix } from 'node:path';
+
+import { multiselect } from '@clack/prompts';
+
 import { type BundleAdr, readBundleAdrs, resolveBundleRoot } from '../../bundle';
 import { type BundleManifest, domainsOf, MANIFEST_FILE, readManifest, selectPacks } from '../../manifest';
 import { orExit } from '../../prompt-util';

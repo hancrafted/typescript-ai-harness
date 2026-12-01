@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { projectRootOf } from './bundle';
 
 /** One pinned skill of a skills lock, in the shape of the `skills` CLI lock file (version 2). */

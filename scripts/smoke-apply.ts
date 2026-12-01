@@ -23,6 +23,7 @@ import { existsSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { registry } from '../src/integrations/registry';
 import { run } from '../src/run';
 import type { Exec } from '../src/types';
@@ -171,4 +172,4 @@ async function main(): Promise<void> {
   );
 }
 
-main();
+await main();

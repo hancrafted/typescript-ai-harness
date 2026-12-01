@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
+
 import { HARNESS_VERSION } from './harness-config';
 
 describe('HARNESS_VERSION', () => {

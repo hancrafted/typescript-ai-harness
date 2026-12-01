@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import type { Detector } from './facts';
 import { harnessAdrs } from './integrations/archgate';
 import type { Label, LabelTracker } from './labels';
@@ -82,7 +84,7 @@ const agentDocs = (root = cwd): string[] => readdirSync(join(root, 'docs/agents'
 /** Run every `mh` command of the Target's `check:docs` script; non-zero if any fails. */
 function checkDocs(): number {
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
-  for (const command of pkg.scripts['check:docs']!.split('&&')) {
+  for (const command of pkg.scripts['check:docs'].split('&&')) {
     const [, ...args] = command.trim().split(/\s+/);
     const result = spawnSync(process.execPath, [MH_CLI, ...args], { cwd, encoding: 'utf8' });
     if (result.status !== 0) return result.status ?? 1;
@@ -170,7 +172,7 @@ describe('agent docs — failure cases', () => {
   it('prints the command of a label whose create fails and keeps the others', async () => {
     // ARRANGE
     tracker = fakeTracker([]);
-    const createLabel = tracker.createLabel;
+    const createLabel = tracker.createLabel.bind(tracker);
     tracker.createLabel = async (target, label) => {
       if (label.name === 'wontfix') throw new Error('forbidden');
       await createLabel(target, label);

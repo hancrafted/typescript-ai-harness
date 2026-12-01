@@ -3,7 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import type { Detector } from './facts';
 import { run } from './run';
 import type { Exec } from './types';
@@ -52,7 +54,7 @@ const doc = (frontmatter: Record<string, string>): string => {
 /** Run every `mh` command of the Target's `check:docs` script; non-zero if any fails. */
 function checkDocs(): number {
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
-  const commands = pkg.scripts['check:docs']!.split('&&').map((command) => command.trim().split(/\s+/));
+  const commands = pkg.scripts['check:docs'].split('&&').map((command) => command.trim().split(/\s+/));
   for (const [bin, ...args] of commands) {
     expect(bin).toBe('mh');
     const result = spawnSync(process.execPath, [MH_CLI, ...args], { cwd, encoding: 'utf8' });

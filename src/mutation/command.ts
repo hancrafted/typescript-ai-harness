@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+
 import { currentBranch, gitCommonDir, readChanges } from '../verify/git-facts';
 import { readConfig } from '../verify/read-config';
 import { harnessLockPath, TEST_LOCK_TIMING, withTestLock } from '../verify/test-lock';

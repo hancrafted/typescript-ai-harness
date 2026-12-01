@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { formatJson } from './json-format';
 
 describe('formatJson - success cases', () => {
