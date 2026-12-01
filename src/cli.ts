@@ -32,12 +32,6 @@ async function selectIntegrations(yes: boolean): Promise<IntegrationId[]> {
   );
 }
 
-/**
- * `--yes`: skip every prompt and apply defaults (Testing Decisions' "untested
- * prompt shell" bypass, now exposed as a real flag). Integrations are all
- * selected; sub-option choices are left `undefined` so each Integration's own
- * `plan()` fallback (already required for tests) supplies the default.
- */
 async function gatherAnswers(yes: boolean): Promise<Answers> {
   const integrations = await selectIntegrations(yes);
   const answers: Answers = { integrations };
@@ -49,7 +43,6 @@ async function gatherAnswers(yes: boolean): Promise<Answers> {
   return answers;
 }
 
-/** The plan's notices, then the follow-ups apply reported (for example the gh label commands). */
 function warnNotices(actions: Action[], followUps: string[]): void {
   for (const action of actions) if (action.kind === 'notice') log.warn(action.message);
   for (const followUp of followUps) log.warn(followUp);
@@ -77,9 +70,6 @@ async function confirmAndApply(answers: Answers, target: Target): Promise<void> 
   progress.stop('Harness applied.');
   warnNotices(actions, report.notices);
   if (answers.integrations.includes('archgate')) {
-    // Both modes now direct-write and never install the Claude plugin (ADR-0005
-    // v4 retired the `archgate init` shell-out that used to do it interactively),
-    // so point the developer to it regardless of `--yes` (US-13).
     log.info('Run `archgate plugin install` to enable the archgate Claude plugin.');
   }
   outro('Done. Review the changes and commit when ready.');
@@ -90,7 +80,6 @@ function previewOnly(answers: Answers, target: Target): void {
   outro('Dry run — nothing was changed.');
 }
 
-/** `typescript-ai-harness verify <plan>`: no prompts, the exit code is the verdict. */
 async function verify(args: string[]): Promise<void> {
   process.exitCode = await verifyCommand(args, {
     cwd: process.cwd(),
@@ -101,7 +90,6 @@ async function verify(args: string[]): Promise<void> {
   });
 }
 
-/** `typescript-ai-harness mutation [--gate]`: no prompts, the exit code is the verdict. */
 async function mutation(args: string[]): Promise<void> {
   process.exitCode = await mutationCommand(args, {
     cwd: process.cwd(),
@@ -111,7 +99,6 @@ async function mutation(args: string[]): Promise<void> {
   });
 }
 
-/** `typescript-ai-harness render <out-dir>`: the greenfield harness for the project in cwd, for the harness-update skill. */
 async function render(args: string[]): Promise<void> {
   process.exitCode = await renderCommand(args, {
     cwd: process.cwd(),

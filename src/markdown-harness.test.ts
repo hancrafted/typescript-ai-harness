@@ -10,9 +10,6 @@ import type { Detector } from './facts';
 import { run } from './run';
 import type { Exec } from './types';
 
-// The generated root config is proven by the real `mh` binary (this repo's own
-// devDependency), run the way the Target's `check:docs` script runs it.
-
 const greenfield: Detector = async () => ({
   defaultBranch: 'main',
   packageManager: 'npm',
@@ -33,7 +30,6 @@ const exec: Exec = async (command, args) => {
 beforeEach(async () => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-mh-'));
   calls = [];
-  // archgate lays down `.archgate/adrs/` with the real Core ADRs, which check:docs also governs.
   await run({ integrations: ['archgate', 'markdown-harness'] }, { cwd, exec, detect: greenfield });
 });
 
@@ -51,7 +47,6 @@ const doc = (frontmatter: Record<string, string>): string => {
   return `${lines.length ? `---\n${lines.join('\n')}\n---\n\n` : ''}# Heading\n`;
 };
 
-/** Run every `mh` command of the Target's `check:docs` script; non-zero if any fails. */
 function checkDocs(): number {
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
   const commands = pkg.scripts['check:docs'].split('&&').map((command) => command.trim().split(/\s+/));

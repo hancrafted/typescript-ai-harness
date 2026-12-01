@@ -18,22 +18,13 @@ import { apply } from './apply';
 import { summarize } from './summary';
 import type { Action, Exec } from './types';
 
-// Mock node:fs so only symlinkSync is overridable per-test (it delegates to the
-// real implementation by default); every other fs call stays real. This lets one
-// test force the exact symlinkSync failure the acceptance criterion names — the
-// Windows-without-Developer-Mode EPERM (deferred, #4) — which cannot be provoked
-// on POSIX without elevated-permission trickery.
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>();
   return { ...actual, symlinkSync: vi.fn(actual.symlinkSync) };
 });
 
-// apply() is the single IO chokepoint (ADR-0004). These tests drive it directly
-// with the two new Action kinds against real temp dirs — the slice #46 must make
-// verifiable on its own, with no integration and no captured asset behind it.
-
-let cwd: string; // the Target
-let asset: string; // a stand-in for the CLI's bundled asset (an arbitrary fixture dir)
+let cwd: string;
+let asset: string;
 let exec: Exec;
 
 beforeEach(() => {
@@ -75,12 +66,6 @@ describe('apply — copyAsset', () => {
   });
 
   it('runs the real overwrite on a self-apply-shaped action (from asset → to .archgate, #48)', async () => {
-    // Self-apply now reads the committed asset (assets/core-bundle), never the
-    // live canonical .archgate/, so `from` and `to` are always distinct paths and
-    // the same cpSync(force) a foreign Target runs executes here too — no skip
-    // (ADR-0010 §1/§4 v2). The freshness guard keeps the asset byte-equal to
-    // canonical, so on a committed state this overwrite is a clean no-op diff;
-    // here the bytes differ to prove the copy actually happened.
     mkdirSync(join(asset, 'core-bundle', 'adrs'), { recursive: true });
     writeFileSync(join(asset, 'core-bundle', 'adrs', 'GEN-001.md'), '# from asset');
     mkdirSync(abs('.archgate/adrs'), { recursive: true });
@@ -90,7 +75,7 @@ describe('apply — copyAsset', () => {
       { kind: 'copyAsset', from: join(asset, 'core-bundle', 'adrs', 'GEN-001.md'), to: '.archgate/adrs/GEN-001.md' },
     ]);
 
-    expect(readFileSync(abs('.archgate/adrs/GEN-001.md'), 'utf8')).toBe('# from asset'); // overwritten
+    expect(readFileSync(abs('.archgate/adrs/GEN-001.md'), 'utf8')).toBe('# from asset');
   });
 });
 
@@ -112,9 +97,9 @@ describe('apply — symlink', () => {
     await run([linkAction]);
 
     const link = abs('.claude/rules/GEN-001.md');
-    expect(lstatSync(link).isSymbolicLink()).toBe(true); // a real symlink, per the acceptance criterion
-    expect(readlinkSync(link)).toBe('../../.archgate/adrs/GEN-001.md'); // relative, stored verbatim
-    expect(readFileSync(link, 'utf8')).toBe('# canonical'); // resolves through to the canonical ADR
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(link)).toBe('../../.archgate/adrs/GEN-001.md');
+    expect(readFileSync(link, 'utf8')).toBe('# canonical');
   });
 
   it('is idempotent — a re-run replaces the link without EEXIST', async () => {
@@ -129,7 +114,7 @@ describe('apply — symlink', () => {
   it('replaces a stale regular file at the link path with a symlink', async () => {
     seedCanonical();
     mkdirSync(abs('.claude/rules'), { recursive: true });
-    writeFileSync(abs('.claude/rules/GEN-001.md'), 'stale copied body'); // a wrong, real file from a prior state
+    writeFileSync(abs('.claude/rules/GEN-001.md'), 'stale copied body');
 
     await run([linkAction]);
 
@@ -145,37 +130,30 @@ describe('apply — symlink', () => {
 
     await expect(run([linkAction])).rejects.toThrow(/symlink .* failed/i);
 
-    // The real symlink-creation branch failed, and there is no copied-body
-    // fallback: the link path holds nothing (a copy would invert archgate's rule).
     expect(existsSync(abs('.claude/rules/GEN-001.md'))).toBe(false);
   });
 
   it('aborts loudly when the link directory cannot be created, leaving no fallback file', async () => {
-    // A creation-precondition failure (not symlinkSync itself): the link's parent
-    // is a FILE, so its containing directory cannot be made. Still a loud reject
-    // with no silent copied-body fallback.
     writeFileSync(abs('blocker'), 'i am a file');
 
     await expect(run([{ kind: 'symlink', path: 'blocker/GEN-001.md', target: '../x.md' }])).rejects.toThrow(
       /symlink .* failed/i,
     );
 
-    expect(existsSync(abs('blocker/GEN-001.md'))).toBe(false); // no fallback file was written
-    expect(readFileSync(abs('blocker'), 'utf8')).toBe('i am a file'); // nothing was clobbered
+    expect(existsSync(abs('blocker/GEN-001.md'))).toBe(false);
+    expect(readFileSync(abs('blocker'), 'utf8')).toBe('i am a file');
   });
 });
 
 describe('apply — ensureGitRepo', () => {
   it('inits a git repo when the Target is not inside one (archgate needs a work tree)', async () => {
-    // The fresh temp Target has no enclosing repo, so the very first step inits one
-    // before any file is written — otherwise archgate cannot see the symlinks.
     await run([]);
 
     expect(exec).toHaveBeenCalledWith('git', ['init', '--quiet'], { cwd });
   });
 
   it('skips git init when the Target is already inside a work tree', async () => {
-    mkdirSync(abs('.git')); // pretend cwd is a repo root
+    mkdirSync(abs('.git'));
 
     await run([]);
 
@@ -203,7 +181,6 @@ describe('apply — dry-run touches nothing', () => {
     expect(existsSync(abs('bundle'))).toBe(false);
     expect(existsSync(abs('.claude/rules/GEN-001.md'))).toBe(false);
 
-    // ...but both are still described for the preview.
     const lines = summarize(actions);
     expect(lines.some((line) => line.includes('bundle'))).toBe(true);
     expect(lines.some((line) => line.includes('.claude/rules/GEN-001.md'))).toBe(true);

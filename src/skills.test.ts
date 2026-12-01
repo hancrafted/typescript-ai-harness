@@ -19,10 +19,6 @@ import {
 } from './skills-lock';
 import type { Answers, Exec } from './types';
 
-// The skills Integration is proven at the run() seam with a recording exec, so no
-// test reaches the network: the commands the Target would run are the assertion.
-// The refresh logic runs against a fake registry for the same reason.
-
 const greenfield: Detector = async () => ({
   defaultBranch: 'main',
   packageManager: 'npm',

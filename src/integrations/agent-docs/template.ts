@@ -1,10 +1,8 @@
 import type { BundleAdr } from '../../bundle';
 import type { Label } from '../../labels';
 
-/** Claude Code reads CLAUDE.md, not AGENTS.md; a seeded import makes both agents read the same rules. */
 export const CLAUDE_MD = '@AGENTS.md\n';
 
-/** The labels `to-tickets`, `triage` and `wayfinder` apply; created when the tracker lacks them. */
 export const TRACKER_LABELS: Label[] = [
   { name: 'needs-triage', color: 'fbca04', description: 'Maintainer needs to evaluate this issue' },
   { name: 'needs-info', color: 'd876e3', description: 'Waiting on reporter for more information' },
@@ -18,11 +16,6 @@ export const TRACKER_LABELS: Label[] = [
   { name: 'wayfinder:task', color: 'd93f0b', description: 'Wayfinder ticket: task (HITL or AFK)' },
 ];
 
-/**
- * The managed block of AGENTS.md: the working rules and the decision-records
- * and glossary override. `standards` adds the CODING_STANDARDS.md pointer, which
- * exists only when archgate installs the harness ADRs.
- */
 export function agentsBlock(standards: boolean): string {
   const rules = [
     '- Commit with `/commit`. Build features and fix bugs with `/tdd`, test first.',
@@ -50,7 +43,6 @@ When \`/domain-modeling\` or another engineering skill says "ADR" or \`docs/adr/
 - **Domain docs**: single-context, one \`GLOSSARY.md\` and \`docs/decision-records/\` at the repo root. See \`docs/agents/domain.md\`.`;
 }
 
-/** The managed block of CODING_STANDARDS.md (read by `/code-review`): one link per installed harness ADR. */
 export function codingStandardsBlock(adrs: BundleAdr[]): string {
   const links = adrs.map((adr) => `- [${adr.id}: ${adr.title}](.archgate/adrs/${adr.doc})`);
   return `# Coding standards

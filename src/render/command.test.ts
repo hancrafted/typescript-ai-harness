@@ -34,7 +34,6 @@ const report = (): RenderReport => JSON.parse(readFileSync(path.join(out, 'repor
 const rendered = (relative: string): string => readFileSync(path.join(out, 'target', relative), 'utf8');
 const entry = (relative: string) => report().files.find((file) => file.path === relative);
 
-/** A 0.1.x Target: ESLint, Prettier, the retired GEN ADRs, a user ADR and old hooks. */
 function brownfield(): void {
   touch('package.json', JSON.stringify({ name: 'old', devDependencies: { eslint: '^9.0.0', prettier: '^3.0.0' } }));
   touch('eslint.config.mjs', 'export default [];\n');

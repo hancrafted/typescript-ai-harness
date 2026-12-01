@@ -20,8 +20,6 @@ import type { Detector, Facts } from './facts';
 import { run as realRun, type RunOpts } from './run';
 import type { Answers, Exec } from './types';
 
-// Most tests assert what a greenfield Target ends up with, so facts are fixed;
-// re-runs over an already-harnessed Target would otherwise stop as brownfield.
 const greenfield: Detector = async () => ({
   defaultBranch: 'main',
   packageManager: 'npm',
@@ -30,10 +28,6 @@ const greenfield: Detector = async () => ({
   existing: [],
 });
 const run = (answers: Answers, opts: RunOpts) => realRun(answers, { detect: greenfield, ...opts });
-
-// The workhorse seam: run() against a temp dir with a stubbed exec, so tests
-// assert the harness a target ends up with — files, package.json, invoked
-// commands — never the internal Action[] shape (Testing Decisions).
 
 let cwd: string;
 let calls: { command: string; args: string[] }[];
@@ -90,7 +84,7 @@ describe('run — materialized files', () => {
     expect(read('vitest.config.ts')).toContain("provider: 'v8'");
     expect(read('.husky/pre-commit')).toBe('npm run -s verify:commit\n');
     expect(read('.husky/pre-push')).toBe('npm run -s verify:push\n');
-    expect(has('.husky/commit-msg')).toBe(false); // the commit skill's setup-husky owns it
+    expect(has('.husky/commit-msg')).toBe(false);
     expect(has('tsconfig.json')).toBe(true);
     expect(read('.gitignore')).toContain('node_modules/');
     expect(read('.gitignore')).toContain('.env');
@@ -173,8 +167,6 @@ describe('run — knip integration', () => {
     await run(FULL, { cwd, exec });
     expect(npmInstall()?.args).toContain('knip');
     expect(readPkg().scripts.knip).toBe('knip');
-    // archgate is selected in FULL, so its executed-but-unimported rules files
-    // are declared as entry points (ADR-0008 cross-Integration composition).
     const config = JSON.parse(read('knip.json'));
     expect(config.entry).toEqual(['.archgate/adrs/*.rules.ts', 'vitest.slow.config.ts']);
     expect(config.project).toContain('.archgate/**/*.ts');
@@ -226,7 +218,6 @@ describe('run — trivy integration', () => {
     const workflow = read('.github/workflows/security.yml');
     expect(workflow).toContain('aquasecurity/trivy-action');
     expect(workflow).toContain('scan-type: fs');
-    // trivy is a standalone binary, not an npm package, and stays out of verify.
     expect(npmInstall()?.args).not.toContain('trivy');
     expect(readPkg().scripts.trivy).toBeUndefined();
     expect(JSON.stringify(readPkg().scripts)).not.toContain('trivy');
@@ -306,19 +297,16 @@ describe('run — TypeScript policy', () => {
 
 describe('run — external commands', () => {
   it('installs pinned archgate and never shells out to `archgate init` (v4 direct-write)', async () => {
-    await run(FULL, { cwd, exec }); // no --yes → interactive
+    await run(FULL, { cwd, exec });
 
     const install = npmInstall();
     expect(install?.args).toEqual(expect.arrayContaining(['install', '--save-dev']));
     for (const dep of ['typescript@7', 'oxlint', 'oxfmt', 'vitest', 'husky', 'lint-staged']) {
       expect(install?.args).toContain(dep);
     }
-    // archgate is version-pinned, not installed bare/latest (US-14/15).
     expect(install?.args.some((a) => a.startsWith('archgate@'))).toBe(true);
     expect(install?.args).not.toContain('archgate');
 
-    // v4 retired the `archgate init` shell-out; husky's `npx husky` is the only
-    // run-command left, and install still precedes it (its binary must exist).
     const cmdLine = (c: { command: string; args: string[] }) => `${c.command} ${c.args.join(' ')}`;
     expect(calls.some((c) => cmdLine(c) === 'npx archgate init')).toBe(false);
     const huskyIdx = calls.findIndex((c) => cmdLine(c) === 'npx husky');
@@ -327,8 +315,6 @@ describe('run — external commands', () => {
   });
 });
 
-// Interactive and --yes emit the same Actions. The bundle comes from the
-// committed assets/core-bundle asset, so the Target gets the real harness ADRs.
 describe.each([
   { label: 'interactive (no --yes)', yes: false },
   { label: 'headless (--yes)', yes: true },
@@ -461,9 +447,6 @@ describe('run — dry run', () => {
   it('reports the plan but writes nothing and runs no command', async () => {
     const { actions } = await run(FULL, { cwd, exec, dryRun: true, yes: true });
     expect(actions.length).toBeGreaterThan(0);
-    // The seed action is gone from the plan itself, not merely unwritten — a
-    // dry run previews every writeFile, so this would still be true if the
-    // action survived and only the disk write were suppressed.
     expect(actions.some((a) => a.kind === 'writeFile' && a.path === '.typescript-ai-harness.json')).toBe(false);
     expect(has('package.json')).toBe(false);
     expect(has('.oxlintrc.json')).toBe(false);
@@ -485,19 +468,16 @@ describe('run — idempotency', () => {
 
   it('preserves user-modified archgate seed files across re-runs (headless, seed-once)', async () => {
     await run(FULL, { cwd, exec, yes: true });
-    // The Target project grows its governance workspace after scaffolding.
     const cfg = JSON.stringify({ domains: { security: 'SEC' }, baseBranch: 'origin/develop', custom: 1 }, null, 2);
     writeFileSync(join(cwd, '.archgate/config.json'), cfg);
-    // A hand-edit to a Tool-owned bundle file, to prove the contrast: the seed
-    // is left alone while the bundle IS overwritten on the same re-run.
     writeFileSync(join(cwd, '.archgate/adrs/HADR-001-adr-content.md'), 'CLOBBERED');
 
     await run(FULL, { cwd, exec, yes: true });
     const merged = JSON.parse(read('.archgate/config.json'));
-    expect(merged.domains.security).toBe('SEC'); // a project domain survives the merge
+    expect(merged.domains.security).toBe('SEC');
     expect(merged.domains['harness-adr']).toBe('HADR');
     expect(merged.custom).toBe(1);
-    expect(read('.archgate/adrs/HADR-001-adr-content.md')).not.toBe('CLOBBERED'); // Tool-owned: overwritten
+    expect(read('.archgate/adrs/HADR-001-adr-content.md')).not.toBe('CLOBBERED');
   });
 });
 

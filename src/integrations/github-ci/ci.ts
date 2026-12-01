@@ -45,7 +45,6 @@ interface CheckJob {
   id: string;
   setup: SetupOptions;
   steps: string[];
-  /** Fields between the name and `runs-on`, for example `needs`. */
   head?: string[];
 }
 
@@ -78,11 +77,6 @@ function gateJob(): string[] {
   ]);
 }
 
-/**
- * `ci.yml` of the Target: static, unit, build and gate. The checks themselves are the `verify` plans of the
- * installed harness package (`static`, `unit`), so a tool the Target did not select is skipped by name and CI
- * cannot drift from the local plans. Every step is one command or a Node script, never POSIX shell.
- */
 export function ciWorkflow(ctx: Facing): string {
   const archgate = ctx.selected.includes('archgate');
   const lines = [

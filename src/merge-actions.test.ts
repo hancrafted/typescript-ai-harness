@@ -66,7 +66,6 @@ describe('managedBlock — success cases', () => {
     comment,
   });
 
-  // Markdown formatters (oxfmt, prettier) put a blank line around an HTML comment, so the html block carries them.
   it('creates the file with the block', async () => {
     await go([block('rules')]);
     expect(read('AGENTS.md')).toBe('<!-- harness:begin -->\n\nrules\n\n<!-- harness:end -->\n');

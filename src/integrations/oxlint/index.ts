@@ -6,10 +6,6 @@ import { ALL_CLEAN_CODE_RULES, oxlintConfig } from './template';
 
 const RULE_OPTIONS = ALL_CLEAN_CODE_RULES.map((rule) => ({ value: rule, label: rule }));
 
-/**
- * oxlint with type-aware rules (`oxlint-tsgolint`). The five clean-code rules
- * are a pre-checked multiselect. Adds a `lint` script that runs type-aware.
- */
 export const oxlint: Integration = {
   id: 'oxlint',
   label: 'oxlint — type-aware linting',

@@ -6,12 +6,6 @@ import { MUTATION_RUNNER_CONFIG, mutationRunnerConfig } from './template';
 
 export const TYPE_AWARE_PACKAGE = 'fallow-type-aware';
 
-/**
- * Mutation testing through fallow, behind one `test:mutation` script so the tool can change later. The script
- * is the advisory pre-push run (the `verify push` plan calls it); the nightly workflow runs the same command
- * as a hard gate. fallow filters mutants that do not compile through `fallow-type-aware` (it must match the
- * version of fallow), and it resolves `vite` from the project, so `vite` is a direct dependency.
- */
 export const mutation: Integration = {
   id: 'mutation',
   label: 'mutation — mutation testing (advisory at pre-push, hard gate nightly)',

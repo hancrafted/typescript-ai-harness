@@ -5,10 +5,6 @@ import type { PackageJsonPatch } from './types';
 
 const pkgPath = (cwd: string): string => join(cwd, 'package.json');
 
-/**
- * Create a minimal `package.json` when the target has none (US-4). Returns
- * whether it wrote one, so callers can report the auto-init.
- */
 export function ensurePackageJson(cwd: string): boolean {
   const path = pkgPath(cwd);
   if (existsSync(path)) return false;
@@ -17,11 +13,6 @@ export function ensurePackageJson(cwd: string): boolean {
   return true;
 }
 
-/**
- * Surgical, idempotent merge (ADR-0002): the tool only ever sets/replaces its
- * own `scripts` keys. The project's name, version, dependencies, own scripts,
- * and every other field are left untouched. Never overwrites the file wholesale.
- */
 export function mergePackageJson(cwd: string, patches: PackageJsonPatch[]): void {
   const path = pkgPath(cwd);
   const pkg = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;

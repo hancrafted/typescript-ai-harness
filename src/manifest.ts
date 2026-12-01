@@ -1,42 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * The bundle manifest: the one list of every harness ADR, grouped in packs, plus
- * the reserved archgate domains those ADRs live in. It sits next to the ADRs
- * (`.archgate/harness-bundle.json`), is captured into the asset with them and
- * is installed into every Target, so a later run (or the update skill) can tell
- * harness ADRs from user ADRs.
- */
 export const MANIFEST_FILE = 'harness-bundle.json';
 
 export interface BundlePack {
-  /** Stable pack id, used as the archgate sub-option value (`core`, `hmod`). */
   id: string;
   label: string;
-  /** A required pack is always installed; an optional pack only when chosen. */
   optional: boolean;
-  /** ADR ids (`HADR-001`), in install order. */
   adrs: string[];
 }
 
 export interface BundleManifest {
-  /** archgate domain name to ID prefix. Every prefix is reserved for the harness. */
   domains: Record<string, string>;
   packs: BundlePack[];
-  /** ADR stems (`GEN-001-adr`) the harness shipped before the reserved domains. Deleted on apply. */
   retired: string[];
-  /** `.archgate/`-relative files the bundle carries beyond the ADRs. */
   supportingFiles: string[];
 }
 
-/** What apply needs to delete retired harness ADRs without listing the Target in `plan()`. */
 export interface RetirePolicy {
-  /** Stems (`HADR-001-adr-content`) of every ADR the current manifest ships, in any pack. */
   keep: string[];
-  /** ID prefixes owned by the harness: a file with one of them and no kept stem is retired. */
   reservedPrefixes: string[];
-  /** Stems retired by name, outside the reserved prefixes. */
   legacy: string[];
 }
 
@@ -90,7 +73,6 @@ function assertUnique(values: string[], what: string): void {
   }
 }
 
-/** Validate an untrusted parse of the manifest; throws a pinpointed error on any malformed field. */
 export function parseManifest(raw: unknown): BundleManifest {
   if (!isObject(raw)) fail('expected a JSON object');
   const domains = parseDomains(raw.domains);
@@ -110,12 +92,10 @@ export function parseManifest(raw: unknown): BundleManifest {
   return { domains, packs, retired: raw.retired, supportingFiles: raw.supportingFiles };
 }
 
-/** Read and validate the manifest of a bundle root (the asset, or `.archgate/` at capture). */
 export function readManifest(bundleRoot: string): BundleManifest {
   return parseManifest(JSON.parse(readFileSync(join(bundleRoot, MANIFEST_FILE), 'utf8')));
 }
 
-/** The packs a run installs: every required pack, then each chosen optional pack. Throws on an unknown id. */
 export function selectPacks(manifest: BundleManifest, chosen: string[] = []): BundlePack[] {
   for (const id of chosen) {
     if (!manifest.packs.some((pack) => pack.optional && pack.id === id)) {
@@ -125,17 +105,11 @@ export function selectPacks(manifest: BundleManifest, chosen: string[] = []): Bu
   return manifest.packs.filter((pack) => !pack.optional || chosen.includes(pack.id));
 }
 
-/** The archgate domains (name to prefix) the ADRs of `packs` use, in manifest order. */
 export function domainsOf(manifest: BundleManifest, packs: BundlePack[]): Record<string, string> {
   const used = new Set(packs.flatMap((pack) => pack.adrs.map((adr) => adr.split('-')[0])));
   return Object.fromEntries(Object.entries(manifest.domains).filter(([, prefix]) => used.has(prefix)));
 }
 
-/**
- * The `.archgate/adrs/` basenames to delete: harness files whose stem the
- * manifest no longer ships (a dropped or renamed ADR in a reserved domain) and
- * the legacy stems retired by name. Every other file, user ADRs included, stays.
- */
 export function retiredAdrFiles(listing: string[], policy: RetirePolicy): string[] {
   const keep = new Set(policy.keep);
   const reserved = new Set(policy.reservedPrefixes);

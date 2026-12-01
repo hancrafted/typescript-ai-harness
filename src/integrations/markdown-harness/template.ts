@@ -1,29 +1,13 @@
 import type { IntegrationId } from '../../types';
 
-/**
- * Pinned on a `~` range: markdown-harness is pre-1.0, so a minor can change the
- * config contract the seeded root config is written against.
- */
 export const MARKDOWN_HARNESS_DEP = '@hancrafted/markdown-harness@~0.0.7';
 
-/**
- * The `check:docs` script. The walker never enters a dot-directory, so with
- * archgate selected `.archgate/adrs/` is reached by a second run with
- * `--root .archgate` (there the ADR folder is `adrs/`). Without archgate the
- * folder does not exist and `mh` would stop on the missing root (ADR-0008).
- */
 export function checkDocsScript(selected: IntegrationId[]): string {
   const runs = ['mh check'];
   if (selected.includes('archgate')) runs.push('mh check --root .archgate');
   return runs.join(' && ');
 }
 
-/**
- * The seeded root `markdown-harness.config.yaml`. Rules are ordered and the
- * first match wins; every other path stays ungoverned, so a project adopts
- * governance path by path. Block style with plain scalars, so prettier and oxfmt
- * leave it as it is under any quote setting.
- */
 export const MARKDOWN_HARNESS_CONFIG = `# markdown-harness.config.yaml — governance for the docs that agents maintain.
 #
 # Rules are ordered and the first match wins. A path no rule names is

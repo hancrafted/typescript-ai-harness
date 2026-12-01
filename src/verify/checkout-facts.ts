@@ -47,7 +47,6 @@ function claudeRulesNotLinks(root: string): string[] {
     .sort();
 }
 
-/** Reads the checkout health the preflight judges. Writes nothing. */
 export function readCheckoutFacts(root: string): CheckoutFacts {
   return {
     nodeModules: nodeModulesKind(root),

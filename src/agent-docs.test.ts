@@ -12,10 +12,6 @@ import type { Label, LabelTracker } from './labels';
 import { run, type RunOpts } from './run';
 import type { Answers, Exec } from './types';
 
-// Agent docs are proven at the run() seam: the files a Target ends up with, the
-// labels the tracker port is asked to create, and the follow-ups run() reports.
-// The tracker is a fake, so no test ever reaches GitHub.
-
 const greenfield: Detector = async () => ({
   defaultBranch: 'main',
   packageManager: 'npm',
@@ -41,7 +37,6 @@ interface FakeTracker extends LabelTracker {
   listed: number;
 }
 
-/** A tracker that has `existing` labels, or cannot be reached when `existing` is undefined. */
 function fakeTracker(existing: string[] | undefined): FakeTracker {
   const tracker: FakeTracker = {
     created: [],
@@ -81,7 +76,6 @@ const write = (relative: string, contents: string): void => {
 };
 const agentDocs = (root = cwd): string[] => readdirSync(join(root, 'docs/agents')).sort();
 
-/** Run every `mh` command of the Target's `check:docs` script; non-zero if any fails. */
 function checkDocs(): number {
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
   for (const command of pkg.scripts['check:docs'].split('&&')) {

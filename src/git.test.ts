@@ -6,11 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { isInsideGitWorkTree } from './git';
 
-// isInsideGitWorkTree drives apply()'s auto git init: it must see an *enclosing*
-// work tree (so a subdirectory Target of an existing repo is never re-inited and
-// nested) and report a truly repo-less dir as outside. Temp dirs live under the
-// OS tmp root, which is not itself a git work tree.
-
 let root: string;
 
 beforeEach(() => {

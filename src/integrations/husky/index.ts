@@ -11,12 +11,6 @@ const HOOK_OPTIONS: { value: HuskyHook; label: string; hint: string }[] = [
 
 const DEFAULT_HOOKS: HuskyHook[] = ['pre-commit', 'pre-push'];
 
-/**
- * husky owns cross-Integration composition (ADR-0004/0007): it assembles the
- * hooks and `.lintstagedrc.json` from the overall selection; the hooks call the
- * scripts of the verify Integration. Sets `prepare: husky` in the target so hooks are wired on install
- * (the tool's own repo guards `prepare` separately — see ADR-0001 / US-36).
- */
 export const husky: Integration = {
   id: 'husky',
   label: 'husky — git hooks + commit verification',

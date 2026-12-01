@@ -11,7 +11,6 @@ import type { Answers, Exec } from '../types';
 import { renderReport, type RenderReport } from './report';
 
 export interface RenderIo {
-  /** The project to read facts from. Nothing in it is changed. */
   cwd: string;
   print: (text: string) => void;
   printError: (text: string) => void;
@@ -33,7 +32,6 @@ function parse(args: string[]): RenderArgs | undefined {
   return { out: positional[0], packs };
 }
 
-/** The render installs and runs nothing: the report lists the installs and commands for the agent instead. */
 const recordOnly: Exec = async () => undefined;
 
 function projectAdrs(cwd: string): string[] {
@@ -50,12 +48,6 @@ function summary(report: RenderReport, out: string): string {
   ].join('\n');
 }
 
-/**
- * `typescript-ai-harness render <out-dir>`: compose the greenfield plan for every Integration
- * from the facts of the project in `cwd`, write it into `<out-dir>/target/`, and write the
- * ownership report to `<out-dir>/report.json`. Unlike setup, it never stops on a brownfield
- * project: it is how the harness update skill sees what the current harness looks like.
- */
 export async function renderCommand(args: string[], io: RenderIo): Promise<number> {
   const parsed = parse(args);
   if (!parsed) {
@@ -73,7 +65,6 @@ export async function renderCommand(args: string[], io: RenderIo): Promise<numbe
   return 0;
 }
 
-/** The setup plan for every Integration, applied into `<out>/target/` with the brownfield findings set aside. */
 async function render(out: string, packs: string[], io: RenderIo): Promise<RenderReport> {
   const facts = await (io.detect ?? detect)(io.cwd);
   const target = path.join(out, 'target');

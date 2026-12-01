@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const TEST_LOCK = pathToFileURL(path.join(import.meta.dirname, 'test-lock.ts')).href;
 
-/** A separate Node process that takes the real test lock, works 300 ms and writes a start and an end line. */
 const WORKER = `
 import { appendFileSync } from 'node:fs';
 import { withTestLock } from ${JSON.stringify(TEST_LOCK)};

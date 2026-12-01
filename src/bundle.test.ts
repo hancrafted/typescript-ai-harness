@@ -14,10 +14,6 @@ import {
 } from './bundle';
 import { MANIFEST_FILE } from './manifest';
 
-// The bundle module is the seam #47 must make verifiable on its own: the
-// dev-vs-shipped root choice, the per-ADR trio discovery, and the byte-faithful
-// capture — all driven directly, against real temp dirs where IO is involved.
-
 describe('projectRootOf', () => {
   it('returns the directory two levels above the module (which sits one level under the root)', () => {
     expect(projectRootOf('file:///repo/src/bundle.ts')).toBe('/repo');
@@ -27,12 +23,6 @@ describe('projectRootOf', () => {
 
 describe('selectBundleRoot — always the committed asset (#48 always-overwrite)', () => {
   it('returns the assets/core-bundle root and never probes the filesystem, so a live .archgate/ is never chosen (dev, self-apply, published install alike)', () => {
-    // The install reads the committed asset in every context, so self-apply runs
-    // the same real cpSync(force) overwrite a foreign Target does — no
-    // canonical-vs-asset branch, no skip. .archgate/ is the authoring workspace,
-    // not what the install reads (ADR-0010 §1 v2). The function takes no `exists`
-    // probe, so ".archgate/ present" is structurally unrepresentable, not a
-    // second case to assert.
     const root = '/proj';
     expect(selectBundleRoot(root)).toBe(join(root, 'assets', 'core-bundle'));
   });

@@ -10,9 +10,6 @@ import { ciWorkflow } from './integrations/github-ci/ci';
 import { run } from './run';
 import type { Answers, Exec, IntegrationId } from './types';
 
-// The CI shape is pinned at the run() seam: the workflows a Target ends up with are parsed, and
-// `ciProblems` names every required check a workflow lacks. A mutated copy proves the pin bites.
-
 const facts = (defaultBranch: string): Facts => ({
   defaultBranch,
   packageManager: 'npm',
@@ -116,7 +113,6 @@ function nightlyProblems(workflow: Workflow): string[] {
 
 const POSIX_SYNTAX = /&&|\|\||[|;<>`]|\$\(|\$[A-Za-z_{]|\bexport\b|\bfi\b|\bthen\b|\[ /;
 
-/** A step is portable when it is a Node script or one plain command line, with no shell syntax. */
 function shellProblems(workflow: Workflow): string[] {
   return stepsOf(workflow)
     .filter((step) => step.run !== undefined && step.shell === undefined)

@@ -1,6 +1,5 @@
 import type { Action } from './types';
 
-/** One human-readable line per Action, for the plan summary and `--dry-run`. */
 export function summarize(actions: Action[]): string[] {
   return actions.map(describe);
 }
@@ -18,9 +17,6 @@ function describe(action: Action): string {
     case 'runCommand':
       return `run    ${action.command} ${action.args.join(' ')}`;
     default:
-      // The bundle-materialisation kinds (ADR-0010 §5), grouped so this switch
-      // stays within the complexity budget; still exhaustive — a new kind that
-      // reaches here won't be assignable to describeBundle's parameter.
       return describeBundle(action);
   }
 }

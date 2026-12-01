@@ -11,9 +11,6 @@ import { gitCommonDir } from '../verify/git-facts';
 import { harnessLockPath, withTestLock } from '../verify/test-lock';
 import { mutationCommand, type MutationIo } from './command';
 
-// Real fallow over a real git repository with real worktrees. Nothing is stubbed: the run mutates a small
-// project, the cache lands in the git common directory, and the lock is the real folder lock.
-
 const MODULES = path.resolve('node_modules');
 const SLOW = 90_000;
 

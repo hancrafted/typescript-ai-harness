@@ -9,10 +9,6 @@ import type { Detector, ZoneGlobs } from '../../facts';
 import { run } from '../../run';
 import type { Answers } from '../../types';
 
-// Real fallow over a generated Target: `run()` writes the config, the test
-// writes sources, and the fallow binary of this repo judges them. Only the
-// install is stubbed. This is the seam where a boundary rule is proven to fail.
-
 const FALLOW_BIN = resolve('node_modules/fallow/bin/fallow');
 
 let cwd: string;
@@ -54,7 +50,6 @@ interface Finding {
   to?: string;
 }
 
-/** One `fallow dead-code` pass over a config; names every finding as `rule`, `from`, `to`. */
 function pass(config: string[]): { exitCode: number; findings: Finding[] } {
   const args = [FALLOW_BIN, 'dead-code', '--format', 'json', '--quiet', ...config];
   const result = spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
@@ -74,7 +69,6 @@ function pass(config: string[]): { exitCode: number; findings: Finding[] } {
   return { exitCode: result.status ?? -1, findings };
 }
 
-/** What the Target's `boundaries` script runs: the base pass, then the HMOD classifier pass. */
 function check(): { exitCode: number; findings: Finding[] } {
   const passes = [pass([])];
   if (existsSync(join(cwd, '.fallowrc.classifiers.json')))

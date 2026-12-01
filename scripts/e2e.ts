@@ -1,9 +1,3 @@
-// Greenfield fixture e2e (proof seam of epic #92): generate the harness into a
-// fresh project through the CLI's own `run()` with the real exec (real
-// `npm install`, real git, real husky), then run the Target's own `verify`
-// script. It is the only check that proves the generated output works on the
-// host OS, so CI runs it on Ubuntu and Windows per PR and on macOS nightly.
-// Repo-local release tooling — never shipped into Target projects.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,8 +12,6 @@ import type { Exec } from '../src/types';
 const FIXTURE_FILES: Record<string, string> = {
   'package.json': `${JSON.stringify({ name: 'greenfield-fixture', version: '0.0.0', private: true, type: 'module' }, null, 2)}\n`,
   'src/greet.ts': 'export const greet = (name: string): string => `Hello, ${name}`;\n',
-  // The fixture test follows HTEST-002 (three blocks, marked bodies), so the
-  // harness ADRs pass `archgate check` with zero findings.
   'src/greet.test.ts': [
     "import { describe, expect, it } from 'vitest';",
     '',
@@ -79,8 +71,6 @@ function assertSkills(cwd: string): void {
 
 const HARNESS_PACKAGE = '@hancrafted/typescript-ai-harness';
 
-// The Target installs this package for its `verify` scripts. The version the generator names is
-// not published yet, so the e2e packs the working tree (a build plus `npm pack`) and installs that.
 function packHarness(into: string): string {
   const shell = process.platform === 'win32';
   const build = spawnSync('npm', ['run', 'build'], { stdio: 'inherit', shell });
@@ -122,8 +112,6 @@ async function commitFixture(cwd: string): Promise<void> {
   await realExec('git', [...identity, 'commit', '--quiet', '--no-verify', '-m', 'fixture'], { cwd });
 }
 
-// drive's setup merges its SubagentStart/Stop hooks into .claude/settings.json AFTER the CLI's
-// own merge, so both halves must be present at the end.
 interface ClaudeSettings {
   agent: string;
   autoMemoryEnabled: boolean;
@@ -159,20 +147,17 @@ function assertWorkflows(cwd: string): void {
   }
 }
 
-// The generated workflows call these plans by name; a plan that fails here fails the Target's CI.
 async function runCiPlans(cwd: string): Promise<void> {
   for (const plan of ['static', 'unit', 'nightly'])
     await realExec('npm', ['exec', '--', 'typescript-ai-harness', 'verify', plan], { cwd });
 }
 
-// The advisory pre-push run and the nightly gate, on the real tool with the type filter on TS 7.
 async function runMutation(cwd: string): Promise<void> {
   await realExec('npm', ['run', 'test:mutation'], { cwd });
   await realExec('npm', ['exec', '--', 'typescript-ai-harness', 'mutation', '--gate'], { cwd });
 }
 
 async function main(): Promise<void> {
-  // Resolve the 8.3 short name Windows gives the temp dir (RUNNER~1): drive compares paths and would call the skill "outside this repo".
   const cwd = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-e2e-')));
   const packs = mkdtempSync(join(tmpdir(), 'harness-e2e-pack-'));
   try {
@@ -180,7 +165,6 @@ async function main(): Promise<void> {
     seedFixture(cwd);
     await realExec('git', ['init', '--quiet'], { cwd });
     const log = (message: string): void => console.log(message);
-    // No tracker port: the fixture has no GitHub remote, so the label commands are printed, never run.
     const { notices } = await run({ integrations: registry.map((i) => i.id) }, { cwd, exec, yes: true, log });
     for (const notice of notices) console.log(`notice ${notice}`);
     assertToolchain(cwd);

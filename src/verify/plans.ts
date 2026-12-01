@@ -46,11 +46,6 @@ const vitest = (suite: 'fast' | 'slow', args: string[]): Step => ({
 
 const SLOW_CONFIG = ['--config', 'vitest.slow.config.ts'];
 
-/**
- * The mutation lane: the advisory `test:mutation` run on the changed code. It skips itself when the Target has
- * no such script. It takes no test lock, because it holds its own mutation lock, and it shows its report
- * (and the cap it reached) on a pass too, because the report is its only output.
- */
 const MUTATION: Step = { ...npmScript('mutation', 'test:mutation', 'mutation'), showOutput: true };
 
 const VERIFY_PHASES = (): Step[][] => [
@@ -58,13 +53,8 @@ const VERIFY_PHASES = (): Step[][] => [
   [LINT, TYPECHECK, vitest('fast', []), KNIP, BOUNDARIES],
 ];
 
-/** The checks that read no test: what the CI `static` job runs. */
 const STATIC_PHASES = (): Step[][] => VERIFY_PHASES().map((phase) => phase.filter((step) => step.test === undefined));
 
-/**
- * The nightly proofs, run together: the whole slow lane (not only the changes since the merge-base)
- * and the fast suite for its time budget. A Target with no slow test still passes.
- */
 const NIGHTLY_PHASES = (): Step[][] => [[vitest('slow', [...SLOW_CONFIG, '--passWithNoTests']), vitest('fast', [])]];
 
 function pushToBase(config: VerifyConfig, pushedRefs: readonly string[]): boolean {
@@ -111,7 +101,6 @@ type CiPlanName = 'static' | 'unit' | 'nightly';
 
 const isCiPlan = (name: PlanName): name is CiPlanName => name === 'static' || name === 'unit' || name === 'nightly';
 
-/** The plans the CI workflows call by name. A CI checkout is fresh, so none runs the preflight. */
 function ciPlan(name: CiPlanName): Plan {
   const phases = { static: STATIC_PHASES, unit: () => [[vitest('fast', [])]], nightly: NIGHTLY_PHASES }[name];
   return { label: `verify:${name}`, preflight: false, phases: phases() };
@@ -147,7 +136,6 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
   }
 }
 
-/** Lanes a change set runs: a docs-only change in the commit and push plans runs the docs lane only. */
 function activeLanes(name: PlanName, paths: readonly string[] | undefined): ReadonlySet<LaneId> | 'all' {
   const classifies = (name === 'commit' || name === 'push') && paths !== undefined;
   return classifies && changeKind(paths).docsOnly ? new Set<LaneId>(['always', 'docs']) : 'all';
@@ -169,10 +157,6 @@ export interface PlanResult {
   notes: string[];
 }
 
-/**
- * The Plan for a plan name, the project's config and the change set. Pure data:
- * nothing here spawns a process, reads git or touches the disk.
- */
 export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = {}): PlanResult {
   const { plan: base, notes } = basePlan(name, config, changes);
   const lanes = activeLanes(name, changes.paths);
