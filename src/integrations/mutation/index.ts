@@ -1,7 +1,6 @@
-import { HARNESS_VERSION } from '../../harness-config';
+import { HARNESS_PACKAGE, HARNESS_VERSION } from '../../harness-config';
 import type { Action, Integration } from '../../types';
 import { FALLOW_VERSION } from '../fallow/template';
-import { VERIFY_PACKAGE } from '../verify';
 import { MUTATION_RUNNER_CONFIG, mutationRunnerConfig } from './template';
 
 export const TYPE_AWARE_PACKAGE = 'fallow-type-aware';
@@ -12,7 +11,7 @@ export const mutation: Integration = {
   devDependencies: [
     `fallow@${FALLOW_VERSION}`,
     `${TYPE_AWARE_PACKAGE}@${FALLOW_VERSION}`,
-    `${VERIFY_PACKAGE}@${HARNESS_VERSION}`,
+    `${HARNESS_PACKAGE}@${HARNESS_VERSION}`,
     'vite',
   ],
 

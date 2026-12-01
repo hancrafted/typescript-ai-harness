@@ -1,5 +1,5 @@
+import { harnessAdrs } from '../../bundle';
 import type { Action, Ctx, Integration } from '../../types';
-import { harnessAdrs } from '../archgate';
 import { AGENT_DOCS } from './docs';
 import { agentsBlock, CLAUDE_MD, codingStandardsBlock, TRACKER_LABELS } from './template';
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { realExec } from '../src/exec';
-import { HARNESS_VERSION } from '../src/harness-config';
+import { HARNESS_PACKAGE, HARNESS_VERSION } from '../src/harness-config';
 import { registry } from '../src/integrations/registry';
 import { run } from '../src/run';
 import type { Exec } from '../src/types';
@@ -68,8 +68,6 @@ function assertSkills(cwd: string): void {
   if (!gitignore.includes('.worktrees/') || !gitignore.includes('.scratch/'))
     throw new Error('skills: .gitignore lacks local folders');
 }
-
-const HARNESS_PACKAGE = '@hancrafted/typescript-ai-harness';
 
 function packHarness(into: string): string {
   const shell = process.platform === 'win32';
