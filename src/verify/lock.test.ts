@@ -119,7 +119,7 @@ describe('success cases', () => {
       const make = (name: string) =>
         withLock(lock, { timing: { ...timing, timeoutMilliseconds: 600_000 }, ports, branch: name }, async () => {
           events.push(`${name} start`);
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await ports.sleep(20);
           events.push(`${name} end`);
         });
       // ACT
