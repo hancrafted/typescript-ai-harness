@@ -75,5 +75,6 @@ export interface ChangeRequest {
 export function readChanges({ name, cwd, baseBranch, pushStdin }: ChangeRequest): Changes {
   if (name === 'commit') return { paths: lines(mustGit(cwd, ['diff', '--cached', '--name-only']).stdout) };
   if (name === 'push') return { ...changesSinceBase(cwd, baseBranch), pushedRefs: pushedRefsOf(pushStdin) };
+  if (name === 'static' || name === 'unit' || name === 'build') return changesSinceBase(cwd, baseBranch);
   return {};
 }

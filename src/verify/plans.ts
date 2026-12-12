@@ -112,18 +112,22 @@ type CiPlanName = 'static' | 'unit' | 'nightly' | 'build';
 const isCiPlan = (name: PlanName): name is CiPlanName =>
   name === 'static' || name === 'unit' || name === 'nightly' || name === 'build';
 
-function ciPlan(name: CiPlanName): Plan {
+function ciBuildPhases(buildScript: string | null): Step[][] {
+  return buildScript === null ? [] : [[buildStep(buildScript)], [BUILD_TESTS]];
+}
+
+function ciPlan(name: CiPlanName, config: VerifyConfig): Plan {
   const phases = {
     static: STATIC_PHASES,
     unit: () => [[vitest('fast', [])]],
     nightly: NIGHTLY_PHASES,
-    build: () => [[BUILD_TESTS]],
+    build: () => ciBuildPhases(config.buildScript),
   }[name];
   return { label: `verify:${name}`, preflight: false, phases: phases() };
 }
 
 function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { plan: Plan; notes: string[] } {
-  if (isCiPlan(name)) return { plan: ciPlan(name), notes: [] };
+  if (isCiPlan(name)) return { plan: ciPlan(name, config), notes: [] };
   switch (name) {
     case 'quick':
       return {
@@ -152,8 +156,10 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
   }
 }
 
+const CLASSIFIED_PLANS: ReadonlySet<PlanName> = new Set<PlanName>(['commit', 'push', 'static', 'unit', 'build']);
+
 function activeLanes(name: PlanName, paths: readonly string[] | undefined): ReadonlySet<LaneId> | 'all' {
-  const classifies = (name === 'commit' || name === 'push') && paths !== undefined;
+  const classifies = CLASSIFIED_PLANS.has(name) && paths !== undefined;
   return classifies && changeKind(paths).docsOnly ? new Set<LaneId>(['always', 'docs']) : 'all';
 }
 

@@ -71,12 +71,14 @@ describe('success cases', () => {
   });
 
   describe('CI plans', () => {
-    it('build is the build-lane tests alone, the CI build job runs the script itself', () => {
+    it('build runs the build script, then the build-lane tests', () => {
       // ARRANGE
+      const withBuild = { ...config, buildScript: 'build' };
       // ACT
-      const { plan } = planFor('build', config);
+      const { plan } = planFor('build', withBuild);
       // ASSERT
-      expect(names(plan)).toEqual([['build-tests']]);
+      expect(names(plan)).toEqual([['build'], ['build-tests']]);
+      expect(plan.phases[0]?.[0]?.args).toEqual(['run', '-s', 'build']);
     });
   });
 
@@ -109,6 +111,17 @@ describe('success cases', () => {
       const { plan } = planFor('commit', config, { paths: ['README.md', 'src/a.ts'] });
       // ASSERT
       expect(names(plan)).toEqual([['lint-staged'], ['archgate', 'docs', 'typecheck', 'test']]);
+    });
+
+    it('static runs the docs lane only, unit and build run nothing', () => {
+      // ARRANGE
+      const withBuild = { ...config, buildScript: 'build' };
+      const changes = { paths: ['README.md', 'docs/a.md'], mergeBase: 'abc' };
+      // ACT
+      const actual = (['static', 'unit', 'build'] as const).map((name) => planFor(name, withBuild, changes));
+      // ASSERT
+      expect(actual.map(({ plan }) => names(plan))).toEqual([[['archgate', 'docs', 'format']], [], []]);
+      for (const { notes } of actual) expect(notes).toContain('docs-only change: running the docs lane only');
     });
 
     it('does not classify the verify and quick plans', () => {
@@ -287,6 +300,14 @@ describe('failure cases', () => {
       const { plan } = planFor('push', config, inputs);
       // ASSERT
       expect(plan.phases.flat().map((step) => step.name)).not.toContain('build-tests');
+    });
+
+    it('the CI build plan runs no build tests without a build script', () => {
+      // ARRANGE
+      // ACT
+      const { plan } = planFor('build', config);
+      // ASSERT
+      expect(names(plan)).toEqual([]);
     });
 
     it('never builds without a build script', () => {
