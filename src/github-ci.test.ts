@@ -64,7 +64,11 @@ function ciProblems(workflow: Workflow): string[] {
     ['static runs the static plan', runs(jobs.static, 'verify static')],
     ['unit runs the unit plan', runs(jobs.unit, 'verify unit')],
     ['build runs only when a build script exists', String(jobs.build?.if).includes('outputs.build')],
-    ['build runs the build script', runs(jobs.build, 'npm run build')],
+    ['build leaves the build script to the build plan', !runs(jobs.build, 'npm run build')],
+    [
+      'every check job has the full history for the merge-base',
+      ['static', 'unit', 'build'].every((id) => jobs[id]?.steps[0]?.with?.['fetch-depth'] === 0),
+    ],
     ['build runs the build-lane tests', runs(jobs.build, 'verify build')],
     ['gate needs static, unit and build', ['static', 'unit', 'build'].every((id) => jobs.gate?.needs?.includes(id))],
     ['gate runs even after a failed job', jobs.gate?.if === 'always()'],
@@ -228,6 +232,11 @@ describe('failure cases', () => {
         (ci: Workflow) =>
           (ci.jobs.static.steps = ci.jobs.static.steps.filter((s) => !s.run?.includes('verify static'))),
         'static runs the static plan',
+      ],
+      [
+        'the full history of unit',
+        (ci: Workflow) => delete ci.jobs.unit.steps[0]?.with,
+        'every check job has the full history for the merge-base',
       ],
       ['the build condition', (ci: Workflow) => delete ci.jobs.build.if, 'build runs only when a build script exists'],
       [

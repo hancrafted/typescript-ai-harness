@@ -85,6 +85,29 @@ describe('edge cases', () => {
         pushedRefs: ['refs/heads/feature'],
       });
     });
+
+    it('static, unit and build: the paths changed since the merge-base with the default branch', () => {
+      // ARRANGE
+      const mergeBase = git('rev-parse', 'HEAD');
+      git('checkout', '--quiet', '-b', 'feature');
+      commit('docs/b.md', 'second');
+      const expected = { mergeBase, paths: ['docs/b.md'] };
+      // ACT
+      const actual = (['static', 'unit', 'build'] as const).map((name) =>
+        readChanges({ name, cwd: dir, baseBranch: 'main', pushStdin: '' }),
+      );
+      // ASSERT
+      expect(actual).toEqual([expected, expected, expected]);
+    });
+
+    it('static on the default branch itself: no changed paths, so the full run', () => {
+      // ARRANGE
+      const mergeBase = git('rev-parse', 'HEAD');
+      // ACT
+      const changes = readChanges({ name: 'static', cwd: dir, baseBranch: 'main', pushStdin: '' });
+      // ASSERT
+      expect(changes).toEqual({ mergeBase, paths: [] });
+    });
   });
 
   describe('git facts', () => {
